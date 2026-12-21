@@ -7,7 +7,9 @@ export const INWARD_REGISTER_COLUMNS: ExportColumn[] = [
   { key: 'challanNo', label: 'Delivery Challan No' },
   { key: 'challanDate', label: 'Challan Date' },
   { key: 'partNo', label: 'Part No' },
+  { key: 'dieNo', label: 'DIE No' },
   { key: 'vendor', label: 'Vendor' },
+  { key: 'customer', label: 'Customer' },
   { key: 'poNo', label: 'PO No' },
   { key: 'batchHeatNo', label: 'Batch & Heat No' },
   { key: 'rmRate', label: 'RM Rate' },
@@ -36,7 +38,7 @@ export const INWARD_REGISTER_COLUMNS: ExportColumn[] = [
 
 export const INWARD_REGISTER_SAMPLE_ROWS: Record<string, unknown>[] = [
   {
-    challanNo: 'DC/26-27/001', challanDate: '2026-04-01', partNo: 'PART-001', vendor: 'Example Vendor',
+    challanNo: 'DC/26-27/001', challanDate: '2026-04-01', partNo: 'PART-001', dieNo: 'DIE-001', vendor: 'Example Vendor',
     poNo: 'PO-001', batchHeatNo: 'HEAT-001', rmRate: 125, receivedQty: 1000, dispatchType: 'Billed',
     billNo: '001/26-27', billDate: '2026-04-10', dispatchDate: '2026-04-10', okQty: 600,
     mrQty: 5, mfQty: 2, shinLineQty: 3, crackQty: 4, chipOffQty: 5, forgReturnQty: 6,
@@ -46,7 +48,7 @@ export const INWARD_REGISTER_SAMPLE_ROWS: Record<string, unknown>[] = [
   },
   {
     // Additional dispatch for the challan above: inward columns intentionally blank.
-    challanNo: '', challanDate: '', partNo: '', vendor: '', poNo: '', batchHeatNo: '', rmRate: '', receivedQty: '',
+    challanNo: '', challanDate: '', partNo: '', dieNo: '', vendor: '', poNo: '', batchHeatNo: '', rmRate: '', receivedQty: '',
     dispatchType: 'Billed', billNo: '002/26-27', billDate: '2026-04-15', dispatchDate: '2026-04-15',
     okQty: 351, mrQty: 0, mfQty: 0, shinLineQty: 0, crackQty: 0, chipOffQty: 0,
     forgReturnQty: 0, raiiQty: 0, shortQty: 0, otherQty: 0,
@@ -56,7 +58,7 @@ export const INWARD_REGISTER_SAMPLE_ROWS: Record<string, unknown>[] = [
 ]
 
 const blankInward = {
-  challanNo: '', challanDate: '', partNo: '', vendor: '', poNo: '', batchHeatNo: '', rmRate: '', receivedQty: '',
+  challanNo: '', challanDate: '', partNo: '', dieNo: '', vendor: '', poNo: '', batchHeatNo: '', rmRate: '', receivedQty: '',
 }
 
 export function buildInwardRegisterExportRows(rows: InwardRow[]): Record<string, unknown>[] {
@@ -65,7 +67,9 @@ export function buildInwardRegisterExportRows(rows: InwardRow[]): Record<string,
       challanNo: row.inward.challanNo,
       challanDate: row.inward.challanDate,
       partNo: row.partNo,
+      dieNo: row.inward.dieNo ?? '',
       vendor: row.vendorName,
+      customer: row.customerName,
       poNo: row.inward.poNo ?? '',
       batchHeatNo: row.inward.batchHeatNo,
       rmRate: row.inward.rmRatePaise != null ? fromPaise(row.inward.rmRatePaise) : '',

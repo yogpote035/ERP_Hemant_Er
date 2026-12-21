@@ -27,7 +27,9 @@ export interface DispatchChild {
 export interface InwardRow {
   inward: Inward
   partNo: string
+  dieNo?: string
   vendorName: string
+  customerName: string
   received: number
   dispatched: number
   available: number
@@ -52,13 +54,19 @@ export function selectInwardRows(s: RootState): InwardRow[] {
       const dispatched = children.reduce((a, c) => a + c.total, 0)
       const part = getById(s.masters.parts, inward.partId)
       const vendor = getById(s.masters.vendors, inward.vendorId)
+      const customerNames = [...new Set(children
+        .map((c) => invoices.find((inv) => inv.dispatchIds.includes(c.dispatch.id))?.customerId)
+        .map((id) => id ? getById(s.masters.customers, id)?.name : undefined)
+        .filter((name): name is string => Boolean(name)))]
       const rejectionDcs = values(s.rejection.rejectionAdvices)
         .filter((r) => r.sourceInwardId === inward.id)
         .map((r) => `${r.rejDcNo} · ${r.mrQty + r.frQty} pcs · ${r.rejDate}`)
       return {
         inward,
         partNo: part?.partNo ?? '—',
+        dieNo: inward.dieNo,
         vendorName: inward.rmSupplierName || vendor?.name || '—',
+        customerName: customerNames.join(', ') || '—',
         received: inward.receivedQty,
         dispatched,
         available: selectAvailableForInward(s, inward.id),

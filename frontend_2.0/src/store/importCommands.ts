@@ -260,11 +260,17 @@ function applyImport(draft: RootState, input: ImportInput, ctx: CommandContext):
     const part = getById(draft.masters.parts, partId)
     const existing = existingInwardFor(draft, input.unitId, partId, pinw.challanNo, pinw.batchHeatNo)
     const inwId = existing?.id ?? ctx.newId('inw')
-    if (existing) nReused += 1
+    if (existing) {
+      nReused += 1
+      if (pinw.dieNo && pinw.dieNo !== existing.dieNo) {
+        patchEntity(draft.inventory.inwards, existing.id, { dieNo: pinw.dieNo })
+      }
+    }
     else {
       const inward: Inward = {
         id: inwId, unitId: input.unitId, partId, challanNo: pinw.challanNo,
         challanDate: pinw.challanDate, poNo: pinw.poNo, batchHeatNo: pinw.batchHeatNo,
+        dieNo: pinw.dieNo,
         rmRatePaise: pinw.rmRatePaise, receivedQty: pinw.receivedQty,
         createdBy: ctx.actor.id, createdAt: ctx.now,
       }

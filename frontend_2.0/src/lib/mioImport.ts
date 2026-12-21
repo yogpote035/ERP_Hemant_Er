@@ -17,6 +17,7 @@ export const MIO_FIELDS = [
   { key: 'challanNo', label: 'Delivery Challan No', required: false },
   { key: 'challanDate', label: 'Challan Date', required: false },
   { key: 'partNo', label: 'Part No', required: false },
+  { key: 'dieNo', label: 'DIE No', required: false },
   { key: 'poNo', label: 'PO No', required: false },
   { key: 'batchHeatNo', label: 'Batch & Heat No', required: false },
   { key: 'rmRate', label: 'Rate / Unit (RM)', required: false },
@@ -65,6 +66,7 @@ export interface ParsedInward {
   challanNo: string
   challanDate: string
   partNo: string
+  dieNo?: string
   poNo?: string
   batchHeatNo: string
   rmRatePaise?: Paise
@@ -137,6 +139,7 @@ export function autoDetectColumns(header: unknown[]): MioColumnMap {
   map.challanNo = find('deliverychallan', 'challanno', 'dcno')
   map.challanDate = norm.findIndex((h) => h.includes('challandate'))
   map.partNo = find('partno', 'partnumber')
+  map.dieNo = find('dieno', 'die')
   map.poNo = find('pono', 'purchaseorder')
   map.batchHeatNo = find('batchheat', 'heatno', 'batch')
   map.rmRate = norm.findIndex((h) => h.includes('rateunit') || h.includes('rmrate'))
@@ -192,6 +195,7 @@ export function groupMioRows(rows: unknown[][], map: MioColumnMap, headerRowIdx 
     if (opensInward) {
       const challanDate = parseFlexibleDate(cell(row, map.challanDate))
       const partNo = str(cell(row, map.partNo))
+      const dieNo = str(cell(row, map.dieNo)) || undefined
       const batchHeatNo = str(cell(row, map.batchHeatNo))
       const key = `${partNo.trim().toLowerCase()}::${challanNo.trim().toLowerCase()}::${batchHeatNo.trim().toLowerCase()}`
       if (!partNo) issues.push({ level: 'error', row: sheetRow, message: 'Missing part no' })
@@ -212,6 +216,7 @@ export function groupMioRows(rows: unknown[][], map: MioColumnMap, headerRowIdx 
           challanNo,
           challanDate: challanDate ?? '',
           partNo,
+          dieNo,
           poNo: str(cell(row, map.poNo)) || undefined,
           batchHeatNo,
           rmRatePaise: moneyOrUndef(cell(row, map.rmRate)),
@@ -230,6 +235,7 @@ export function groupMioRows(rows: unknown[][], map: MioColumnMap, headerRowIdx 
         rowIndex: i, challanNo,
         challanDate: parseFlexibleDate(cell(row, map.challanDate)) ?? '',
         partNo, poNo: str(cell(row, map.poNo)) || undefined,
+        dieNo: str(cell(row, map.dieNo)) || undefined,
         batchHeatNo: str(cell(row, map.batchHeatNo)),
         rmRatePaise: moneyOrUndef(cell(row, map.rmRate)), receivedQty: 0, dispatches: [],
       }

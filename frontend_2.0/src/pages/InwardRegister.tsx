@@ -48,6 +48,20 @@ import {
 type DeleteTarget = { kind: 'inward' | 'dispatch'; id: Id; label: string }
 type TabKey = 'all' | 'open' | 'done'
 
+const OPEN_STOCK_COLUMNS = [
+  { key: 'challanNo', label: 'Inward Challan' },
+  { key: 'partNo', label: 'Part' },
+  { key: 'dieNo', label: 'DIE No' },
+  { key: 'batchHeatNo', label: 'Batch / Heat No.' },
+  { key: 'rmSupplier', label: 'RM Supplier' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'challanDate', label: 'Date' },
+  { key: 'receivedQty', label: 'Received Qty' },
+  { key: 'dispatchedQty', label: 'Dispatched Qty' },
+  { key: 'openQty', label: 'Open Qty' },
+  { key: 'status', label: 'Status' },
+] as const
+
 const TABS = [
   { value: 'all', label: 'All receipts' },
   { value: 'open', label: 'Open balance' },
@@ -92,6 +106,11 @@ export default function InwardRegister({
   const [dispatchModal, setDispatchModal] = useState<{ inward: Inward; dispatch: Dispatch | null } | null>(null)
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [openStockMonth, setOpenStockMonth] = useState('')
+  const latestOpenStockMonth = useMemo(
+    () => rows.filter((row) => row.available > 0).map((row) => row.inward.challanDate).filter(Boolean).sort().at(-1)?.slice(0, 7) ?? new Date().toISOString().slice(0, 7),
+    [rows]
+  )
 
   const canInwardCreate = can('inward', 'create')
   const canInwardEdit = can('inward', 'edit')
@@ -257,6 +276,37 @@ export default function InwardRegister({
     }
   }
 
+  async function exportMonthlyOpenStock() {
+    const month = openStockMonth || latestOpenStockMonth
+    const monthRows = rows.filter((row) => row.available > 0 && row.inward.challanDate?.startsWith(month))
+    if (monthRows.length === 0) {
+      toastCommandError(new Error('No open stock records found for the selected month'))
+      return
+    }
+    setExporting(true)
+    try {
+      const exportRows = monthRows.map((row) => ({
+        challanNo: row.inward.challanNo,
+        partNo: row.partNo,
+        dieNo: row.dieNo ?? '',
+        batchHeatNo: row.inward.batchHeatNo,
+        rmSupplier: row.vendorName,
+        customer: row.customerName,
+        challanDate: row.inward.challanDate,
+        receivedQty: row.received,
+        dispatchedQty: row.dispatched,
+        openQty: row.available,
+        status: row.balance,
+      }))
+      await exportRowsToXlsx(`monthly-open-stock-${month}.xlsx`, 'Monthly Open Stock', OPEN_STOCK_COLUMNS as { key: string; label: string }[], exportRows)
+      toastCommandSuccess(`Exported ${exportRows.length} open stock record${exportRows.length === 1 ? '' : 's'}`, [])
+    } catch (error) {
+      toastCommandError(error)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="space-y-4">
       {/* Page head */}
@@ -273,6 +323,10 @@ export default function InwardRegister({
         <div className="ml-auto flex items-center gap-2">
           <Button className="w-24 shrink-0 justify-center" variant="secondary" leftIcon={<Download size={15} />} loading={exporting} onClick={exportRegister}>
             Export
+          </Button>
+          <input type="month" className="input h-9 w-[132px]" value={openStockMonth || latestOpenStockMonth} onChange={(e) => setOpenStockMonth(e.target.value)} aria-label="Open stock month" />
+          <Button className="shrink-0 justify-center" variant="secondary" leftIcon={<Download size={15} />} loading={exporting} onClick={exportMonthlyOpenStock}>
+            Open stock
           </Button>
           {canImport ? (
             <Button className="w-24 shrink-0 justify-center" variant="secondary" leftIcon={<FileSpreadsheet size={15} />} onClick={() => setImportOpen(true)}>
@@ -377,9 +431,12 @@ export default function InwardRegister({
               <tr className="border-b border-border bg-muted text-left text-[10.5px] uppercase tracking-wide text-muted-fg">
                 <th scope="col" className="px-3 py-2.5 font-semibold" style={{ width: 168 }}>Inward challan</th>
                 <th scope="col" className="px-3 py-2.5 font-semibold">Part</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">DIE No</th>
                 <th scope="col" className="px-3 py-2.5 font-semibold">Date</th>
                 <th scope="col" className="px-3 py-2.5 font-semibold">PO no</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">Batch / heat</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">Batch / Heat No.</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">RM Supplier</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">Customer</th>
                 <th scope="col" className="px-3 py-2.5 text-right font-semibold">RM rate</th>
                 <th scope="col" className="px-3 py-2.5 text-right font-semibold">Received</th>
                 <th scope="col" className="px-3 py-2.5 text-right font-semibold">Billed</th>
@@ -577,9 +634,12 @@ function RegisterRow({
           {row.inward.remarks ? <span className="ml-1.5 text-[10px] text-warning">{row.inward.remarks}</span> : null}
           {row.rejectionDcs.length ? <div className="mt-1 text-[10px] font-medium text-danger">Rejection DC: {row.rejectionDcs.join(', ')}</div> : null}
         </td>
+        <td className="px-3 py-2.5 mono text-[11px] text-faint">{row.dieNo ?? '—'}</td>
         <td className="px-3 py-2.5 mono text-muted-fg">{formatDMY(row.inward.challanDate)}</td>
         <td className="px-3 py-2.5 mono text-[11px] text-faint">{row.inward.poNo ?? '—'}</td>
         <td className="px-3 py-2.5 mono text-[11px] text-faint">{row.inward.batchHeatNo}</td>
+        <td className="px-3 py-2.5 text-[11px] text-faint">{row.vendorName}</td>
+        <td className="px-3 py-2.5 text-[11px] text-faint">{row.customerName}</td>
         <td className="px-3 py-2.5 text-right mono text-muted-fg">
           {row.inward.rmRatePaise != null ? formatINR(row.inward.rmRatePaise) : '—'}
         </td>
