@@ -8,7 +8,7 @@
 import type { Dispatch, Id, Inward, Invoice, Part } from '@/types/domain'
 import { fyOf } from '@/lib/fy'
 import type { ParsedDispatch, ParsedInward, ImportIssue } from '@/lib/mioImport'
-import { getById, putEntity, values } from './normalized'
+import { getById, patchEntity, putEntity, values } from './normalized'
 import { writableUnitIds } from './scope'
 import type { RootState } from './state'
 import { runCommand, type ApplyOut, type Command, type CommandContext } from './commandBus'

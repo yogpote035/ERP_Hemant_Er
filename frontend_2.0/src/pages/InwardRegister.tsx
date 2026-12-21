@@ -31,7 +31,7 @@ import { apiEnabled } from '@/api/client'
 import { toastCommandError, toastCommandSuccess } from '@/lib/commandToast'
 import { exportRowsToXlsx } from '@/lib/exportXlsx'
 import { buildInwardRegisterExportRows, INWARD_REGISTER_COLUMNS } from '@/lib/inwardRegisterWorkbook'
-import { ActionMenu, Badge, Button, Card, Chip, ConfirmDialog, Drawer, EmptyState, Kpi, KpiGrid, SearchableDropdown, TablePager, Tabs, type ActionMenuItem } from '@/components/ui'
+import { ActionMenu, Badge, Button, Card, Chip, ColumnVisibility, ConfirmDialog, Drawer, EmptyState, Kpi, KpiGrid, SearchableDropdown, TablePager, Tabs, useColumnVisibility, type ActionMenuItem } from '@/components/ui'
 import { usePagedSource } from '@/hooks/usePagedSource'
 import ImportWizard from '@/pages/ImportWizard'
 import { RecordFormModal } from '@/components/form/RecordFormModal'
@@ -60,7 +60,7 @@ const OPEN_STOCK_COLUMNS = [
   { key: 'dispatchedQty', label: 'Dispatched Qty' },
   { key: 'openQty', label: 'Open Qty' },
   { key: 'status', label: 'Status' },
-] as const
+]
 
 const TABS = [
   { value: 'all', label: 'All receipts' },
@@ -69,6 +69,21 @@ const TABS = [
 ] as const
 
 const intFmt = (n: number) => n.toLocaleString('en-IN')
+
+const REGISTER_COLUMNS = [
+  { key: 'challan', label: 'Inward challan', required: true },
+  { key: 'part', label: 'Part', required: true },
+  { key: 'die', label: 'DIE No' },
+  { key: 'date', label: 'Date' },
+  { key: 'po', label: 'PO no' },
+  { key: 'heat', label: 'Batch / Heat No.' },
+  { key: 'supplier', label: 'RM Supplier' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'rate', label: 'RM rate' },
+  { key: 'received', label: 'Received' },
+  { key: 'billed', label: 'Billed' },
+  { key: 'status', label: 'Status' },
+] as const
 
 export default function InwardRegister({
   embedded = false,
@@ -120,6 +135,7 @@ export default function InwardRegister({
   const canDispatchDelete = can('dispatch', 'delete')
   const canImport = can('import', 'view')
   const [importOpen, setImportOpen] = useState(false)
+  const columnVisibility = useColumnVisibility('inward-register', [...REGISTER_COLUMNS])
 
   // Date range (by challan date) bounds the KPIs AND the table; the search / part /
   // tab filters narrow only the table below.
@@ -298,7 +314,7 @@ export default function InwardRegister({
         openQty: row.available,
         status: row.balance,
       }))
-      await exportRowsToXlsx(`monthly-open-stock-${month}.xlsx`, 'Monthly Open Stock', OPEN_STOCK_COLUMNS as { key: string; label: string }[], exportRows)
+      await exportRowsToXlsx(`monthly-open-stock-${month}.xlsx`, 'Monthly Open Stock', OPEN_STOCK_COLUMNS, exportRows)
       toastCommandSuccess(`Exported ${exportRows.length} open stock record${exportRows.length === 1 ? '' : 's'}`, [])
     } catch (error) {
       toastCommandError(error)
@@ -324,6 +340,7 @@ export default function InwardRegister({
           <Button className="w-24 shrink-0 justify-center" variant="secondary" leftIcon={<Download size={15} />} loading={exporting} onClick={exportRegister}>
             Export
           </Button>
+          <ColumnVisibility columns={[...REGISTER_COLUMNS]} visible={columnVisibility.visible} onToggle={columnVisibility.toggle} onReset={columnVisibility.reset} />
           <input type="month" className="input h-9 w-[132px]" value={openStockMonth || latestOpenStockMonth} onChange={(e) => setOpenStockMonth(e.target.value)} aria-label="Open stock month" />
           <Button className="shrink-0 justify-center" variant="secondary" leftIcon={<Download size={15} />} loading={exporting} onClick={exportMonthlyOpenStock}>
             Open stock
@@ -429,18 +446,7 @@ export default function InwardRegister({
           <table className="w-full text-[13px]">
             <thead>
               <tr className="border-b border-border bg-muted text-left text-[10.5px] uppercase tracking-wide text-muted-fg">
-                <th scope="col" className="px-3 py-2.5 font-semibold" style={{ width: 168 }}>Inward challan</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">Part</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">DIE No</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">Date</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">PO no</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">Batch / Heat No.</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">RM Supplier</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">Customer</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">RM rate</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Received</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-semibold">Billed</th>
-                <th scope="col" className="px-3 py-2.5 font-semibold">Status</th>
+                {REGISTER_COLUMNS.map((column) => <th key={column.key} hidden={!columnVisibility.isVisible(column.key)} scope="col" className="px-3 py-2.5 font-semibold">{column.label}</th>)}
                 <th scope="col" className="px-3 py-2.5 text-right"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -449,6 +455,7 @@ export default function InwardRegister({
                 <RegisterRow
                   key={row.inward.id}
                   row={row}
+                  isColumnVisible={columnVisibility.isVisible}
                   open={expanded.has(row.inward.id)}
                   onToggle={() => toggle(row.inward.id)}
                   canDispatchCreate={canDispatchCreate}
@@ -553,6 +560,7 @@ const STATUS: Record<InwardRow['balance'], { tone: 'primary' | 'warning' | 'succ
 
 function RegisterRow({
   row,
+  isColumnVisible,
   open,
   onToggle,
   canDispatchCreate,
@@ -570,6 +578,7 @@ function RegisterRow({
   onView,
 }: {
   row: InwardRow
+  isColumnVisible: (key: string) => boolean
   open: boolean
   onToggle: () => void
   canDispatchCreate: boolean
@@ -609,7 +618,7 @@ function RegisterRow({
         onDoubleClick={onOpenOutward && row.available > 0 ? onOpenOutward : undefined}
         title={onOpenOutward && row.available > 0 ? 'Double-click to create an invoice from this challan' : undefined}
       >
-        <td className="px-3 py-2.5 font-medium">
+        <td hidden={!isColumnVisible('challan')} className="px-3 py-2.5 font-medium">
           {hasChildren ? (
             <button
               type="button"
@@ -629,26 +638,26 @@ function RegisterRow({
             </span>
           )}
         </td>
-        <td className="px-3 py-2.5">
+        <td hidden={!isColumnVisible('part')} className="px-3 py-2.5">
           <Badge tone="accent">{row.partNo}</Badge>
           {row.inward.remarks ? <span className="ml-1.5 text-[10px] text-warning">{row.inward.remarks}</span> : null}
           {row.rejectionDcs.length ? <div className="mt-1 text-[10px] font-medium text-danger">Rejection DC: {row.rejectionDcs.join(', ')}</div> : null}
         </td>
-        <td className="px-3 py-2.5 mono text-[11px] text-faint">{row.dieNo ?? '—'}</td>
-        <td className="px-3 py-2.5 mono text-muted-fg">{formatDMY(row.inward.challanDate)}</td>
-        <td className="px-3 py-2.5 mono text-[11px] text-faint">{row.inward.poNo ?? '—'}</td>
-        <td className="px-3 py-2.5 mono text-[11px] text-faint">{row.inward.batchHeatNo}</td>
-        <td className="px-3 py-2.5 text-[11px] text-faint">{row.vendorName}</td>
-        <td className="px-3 py-2.5 text-[11px] text-faint">{row.customerName}</td>
-        <td className="px-3 py-2.5 text-right mono text-muted-fg">
+        <td hidden={!isColumnVisible('die')} className="px-3 py-2.5 mono text-[11px] text-faint">{row.dieNo ?? '—'}</td>
+        <td hidden={!isColumnVisible('date')} className="px-3 py-2.5 mono text-muted-fg">{formatDMY(row.inward.challanDate)}</td>
+        <td hidden={!isColumnVisible('po')} className="px-3 py-2.5 mono text-[11px] text-faint">{row.inward.poNo ?? '—'}</td>
+        <td hidden={!isColumnVisible('heat')} className="px-3 py-2.5 mono text-[11px] text-faint">{row.inward.batchHeatNo}</td>
+        <td hidden={!isColumnVisible('supplier')} className="px-3 py-2.5 text-[11px] text-faint">{row.vendorName}</td>
+        <td hidden={!isColumnVisible('customer')} className="px-3 py-2.5 text-[11px] text-faint">{row.customerName}</td>
+        <td hidden={!isColumnVisible('rate')} className="px-3 py-2.5 text-right mono text-muted-fg">
           {row.inward.rmRatePaise != null ? formatINR(row.inward.rmRatePaise) : '—'}
         </td>
-        <td className="px-3 py-2.5 text-right mono font-bold">{intFmt(row.received)}</td>
-        <td className="px-3 py-2.5 text-right mono">
+        <td hidden={!isColumnVisible('received')} className="px-3 py-2.5 text-right mono font-bold">{intFmt(row.received)}</td>
+        <td hidden={!isColumnVisible('billed')} className="px-3 py-2.5 text-right mono">
           {intFmt(billedQty)}
           {rejQty ? <span className="ml-1 font-semibold text-danger">+{intFmt(rejQty)} rej</span> : null}
         </td>
-        <td className="px-3 py-2.5">
+        <td hidden={!isColumnVisible('status')} className="px-3 py-2.5">
           <Badge tone={status.tone}>{status.text(row)}</Badge>
         </td>
         <td className="px-3 py-2.5">
