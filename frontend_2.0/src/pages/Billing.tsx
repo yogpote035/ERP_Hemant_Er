@@ -239,6 +239,8 @@ export default function Billing() {
               <tr className="border-b border-border bg-muted text-left text-[10.5px] uppercase tracking-wide text-muted-fg">
                 <th scope="col" className="w-8 px-3 py-2.5" />
                 <th scope="col" className="px-3 py-2.5 font-semibold">Bill no</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">Part No</th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">DIE No</th>
                 <th scope="col" className="px-3 py-2.5 font-semibold">Customer</th>
                 <th scope="col" className="px-3 py-2.5 font-semibold">Date</th>
                 <th scope="col" className="px-3 py-2.5 text-right font-semibold">Lines</th>
@@ -328,6 +330,16 @@ function BillingRow({
   onVoid: () => void
 }) {
   const inv = row.invoice
+  const state = useStore.getState()
+  const partNos = [...new Set(inv.dispatchIds.map((id) => {
+    const dispatch = getById(state.inventory.dispatches, id)
+    const inward = dispatch ? getById(state.inventory.inwards, dispatch.inwardId) : undefined
+    return inward ? getById(state.masters.parts, inward.partId)?.partNo : undefined
+  }).filter((value): value is string => Boolean(value)))]
+  const dieNos = [...new Set(inv.dispatchIds.map((id) => {
+    const dispatch = getById(state.inventory.dispatches, id)
+    return dispatch ? getById(state.inventory.inwards, dispatch.inwardId)?.dieNo : undefined
+  }).filter((value): value is string => Boolean(value)))]
   const isDraft = inv.lifecycle === 'draft'
   const isSent = inv.lifecycle === 'sent'
   // A sent invoice never reads "draft" (its payment status is 'draft' only when
@@ -342,6 +354,8 @@ function BillingRow({
         ) : null}
       </td>
       <td className="px-3 py-2.5 mono font-medium">{inv.billNo}</td>
+      <td className="px-3 py-2.5 mono text-[12px]">{partNos.join(', ') || '—'}</td>
+      <td className="px-3 py-2.5 mono text-[12px]">{dieNos.join(', ') || '—'}</td>
       <td className="px-3 py-2.5">{row.customerName}</td>
       <td className="px-3 py-2.5 mono text-muted-fg">{inv.invoiceDate ? formatDMY(inv.invoiceDate) : '—'}</td>
       <td className="px-3 py-2.5 text-right mono">{row.lineCount}</td>
