@@ -899,6 +899,7 @@ function InvoicePreview({ invoiceId, onClose, onPdf }: { invoiceId: Id; onClose:
             <KV k="Invoice Date" v={m.invoiceDate} />
             <KV k="PO / Jobwork No" v={m.poJobworkNo || '—'} />
             <KV k="Motor Vehicle No" v={m.motorVehicleNo || '—'} mono />
+            <KV k="E-way Bill No" v={m.ewayBillNo || '—'} mono />
             <KV k="Dispatched Through" v={m.dispatchedThrough || '—'} />
             <KV k="Terms of Payment" v={m.termsOfPayment || '—'} />
             <KV k="Due Date" v={m.dueDate || '—'} />
@@ -954,8 +955,9 @@ function InvoicePreview({ invoiceId, onClose, onPdf }: { invoiceId: Id; onClose:
                   {p.drgEdtNo ? <Spec k="Drg Edt No" v={p.drgEdtNo} /> : null}
                   {p.ircBinNo ? <Spec k="JRC / BIN No" v={p.ircBinNo} /> : null}
                   {p.heatNos.length ? <Spec k="Heat No" v={p.heatNos.join(', ')} /> : null}
-                  {p.rmSupplier ? <Spec k="RM Supplier" v={p.rmSupplier} /> : null}
                   {p.finishWeightG != null ? <Spec k="Finish Weight" v={`${p.finishWeightG} GM`} /> : null}
+                  {p.rmSupplier ? <Spec k="RM Supplier" v={p.rmSupplier} /> : null}
+                  {p.finishWeightG != null ? <Spec k="Total Weight" v={`${(p.finishWeightG * p.totalQty).toFixed(3)} GM`} /> : null}
                   {p.packingMode ? <Spec k="Packing Mode" v={p.packingMode} /> : null}
                   {p.rejectionDetails.length ? <Spec k="Rejection DC" v={p.rejectionDetails.join('; ')} /> : null}
                 </Td>

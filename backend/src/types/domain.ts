@@ -407,6 +407,8 @@ export interface Employee {
   phone?: string
   aadhaarNo?: string
   address?: string
+  bankAccountNo?: string
+  ifscCode?: string
   labourType: LabourType
   standardShiftRatePaise: Paise
   unitId?: Id

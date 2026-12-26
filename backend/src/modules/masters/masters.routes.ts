@@ -198,6 +198,8 @@ const REGISTRY: Record<string, MasterCfg> = {
       phone: z.string().regex(/^\d{10}$/, 'Mobile number must contain exactly 10 digits').optional(),
       aadhaarNo: z.string().regex(/^\d{12}$/, 'Aadhaar number must contain exactly 12 digits').optional(),
       address: z.string().optional(),
+      bankAccountNo: z.string().optional(),
+      ifscCode: z.string().optional(),
       labourType: z.enum(['production', 'shift', 'both', 'helper', 'operator', 'supervisor', 'job_inspector']).default('operator'),
       standardShiftRatePaise: z.number().int().min(0).default(0), unitId: z.string().min(1),
     }),

@@ -57,8 +57,17 @@ const SHIFT_OPTIONS = [
   { value: 'C', label: 'Shift C' },
   { value: 'G', label: 'General' },
 ]
-const PRODUCTION_IMPORT_COLUMNS = [{key:'date',label:'Date'},{key:'shift',label:'Shift No.'},{key:'machine',label:'M/c No.'},{key:'part',label:'Type No.'},{key:'operation',label:'Operation No.'},{key:'standard',label:'START QTY'},{key:'plan',label:'END QTY'},{key:'employee',label:'Operator Name'},{key:'total',label:'Total Make'},{key:'ok',label:'OK Qty'},{key:'scrap',label:'Scrap'},{key:'rework',label:'Rework'},{key:'mf',label:'MF'},{key:'remark',label:'Remark'},{key:'rate',label:'Rate / Pc'},{key:'amount',label:'Total Amount'},{key:'payment',label:'Total Payment'}]
-const SHIFT_IMPORT_COLUMNS = [{key:'date',label:'Date'},{key:'shift',label:'Shift No.'},{key:'employee',label:'Operator Name'},{key:'from',label:'Available From'},{key:'to',label:'Available To'},{key:'hours',label:'Total Hrs. Present'},{key:'shiftRate',label:'Shift Rate / 8 Hr.'},{key:'amount',label:'Total Amount'}]
+const PRODUCTION_IMPORT_COLUMNS = [{key:'date',label:'Date'},{key:'shift',label:'Shift No.'},{key:'machine',label:'M/c No.'},{key:'part',label:'Type No.'},{key:'operation',label:'Operation No.'},{key:'standard',label:'START QTY'},{key:'plan',label:'END QTY'},{key:'employee',label:'Operator Name'},{key:'totalWorkingDays',label:'Total Working Days'},{key:'bankAccountNo',label:'Bank Account No.'},{key:'ifscCode',label:'IFSC Code'},{key:'total',label:'Total Make'},{key:'ok',label:'OK Qty'},{key:'scrap',label:'Scrap'},{key:'rework',label:'Rework'},{key:'mf',label:'MF'},{key:'remark',label:'Remark'},{key:'rate',label:'Rate / Pc'},{key:'amount',label:'Total Amount'},{key:'payment',label:'Total Payment'}]
+const SHIFT_IMPORT_COLUMNS = [{key:'date',label:'Date'},{key:'shift',label:'Shift No.'},{key:'employee',label:'Operator Name'},{key:'totalWorkingDays',label:'Total Working Days'},{key:'bankAccountNo',label:'Bank Account No.'},{key:'ifscCode',label:'IFSC Code'},{key:'from',label:'Available From'},{key:'to',label:'Available To'},{key:'hours',label:'Total Hrs. Present'},{key:'shiftRate',label:'Shift Rate / 8 Hr.'},{key:'amount',label:'Total Amount'}]
+const PAYROLL_EXPORT_COLUMNS = [
+  { key: 'employee', label: 'Employee' },
+  { key: 'totalWorkingDays', label: 'Total Working Days' },
+  { key: 'bankAccountNo', label: 'Bank Account No.' },
+  { key: 'ifscCode', label: 'IFSC Code' },
+  { key: 'production', label: 'Production Earnings' },
+  { key: 'shift', label: 'Shift Wage' },
+  { key: 'total', label: 'Total' },
+]
 
 const intOf = (v: string) => {
   const n = Number(v)
@@ -96,17 +105,33 @@ export default function Attendance() {
   const entryUnit = useEntryUnitContext()
   async function exportAttendance() {
     const s = useStore.getState()
+    const workingDays = new Map<Id, Set<string>>()
+    const addDay = (employeeId: Id, date: string) => {
+      const days = workingDays.get(employeeId) ?? new Set<string>()
+      days.add(date)
+      workingDays.set(employeeId, days)
+    }
+    values(s.hr.production).forEach((entry) => addDay(entry.employeeId, entry.date))
+    values(s.hr.shifts).forEach((entry) => addDay(entry.employeeId, entry.date))
+    const employeeDetails = (employeeId: Id) => {
+      const employee = s.masters.employees.byId[employeeId]
+      return {
+        totalWorkingDays: workingDays.get(employeeId)?.size ?? 0,
+        bankAccountNo: employee?.bankAccountNo ?? '',
+        ifscCode: employee?.ifscCode ?? '',
+      }
+    }
     if (tab === 'production') {
-      const data = selectProductionRows(s).map((row) => { const r=row.entry; return ({ date: r.date, shift: r.shiftNo ?? '', employee: row.employeeName, machine: row.machineNo, part: row.partNo, operation: r.operationId ? s.masters.operations.byId[r.operationId]?.code ?? r.operationId : '', standard: r.openingCounter, plan: r.closingCounter, total: row.makeQty, ok: r.okQty, scrap: r.scrapQty ?? 0, rework: r.reworkQty ?? 0, mf: r.mfQty ?? 0, remark: r.remark ?? '', rate: fromPaise(r.rateSnapshotPaise), amount: fromPaise(row.earned), payment: r.totalPaymentPaise != null ? fromPaise(r.totalPaymentPaise) : '' }) })
+      const data = selectProductionRows(s).map((row) => { const r=row.entry; return ({ date: r.date, shift: r.shiftNo ?? '', employee: row.employeeName, ...employeeDetails(r.employeeId), machine: row.machineNo, part: row.partNo, operation: r.operationId ? s.masters.operations.byId[r.operationId]?.code ?? r.operationId : '', standard: r.openingCounter, plan: r.closingCounter, total: row.makeQty, ok: r.okQty, scrap: r.scrapQty ?? 0, rework: r.reworkQty ?? 0, mf: r.mfQty ?? 0, remark: r.remark ?? '', rate: fromPaise(r.rateSnapshotPaise), amount: fromPaise(row.earned), payment: r.totalPaymentPaise != null ? fromPaise(r.totalPaymentPaise) : '' }) })
       await exportRowsToXlsx(`production-attendance-${todayISO()}.xlsx`, 'Production', PRODUCTION_IMPORT_COLUMNS, data)
       toast.success(`Exported ${data.length} production entries`)
     } else if (tab === 'shift') {
-      const data = selectShiftRows(s).map((row) => ({ date:row.entry.date, shift:row.entry.shiftNo ?? '', employee:row.employeeName, from:row.entry.fromTime, to:row.entry.toTime, hours:row.hours, shiftRate:fromPaise(row.entry.shiftRateSnapshotPaise), amount:fromPaise(row.wage) }))
+      const data = selectShiftRows(s).map((row) => ({ date:row.entry.date, shift:row.entry.shiftNo ?? '', employee:row.employeeName, ...employeeDetails(row.entry.employeeId), from:row.entry.fromTime, to:row.entry.toTime, hours:row.hours, shiftRate:fromPaise(row.entry.shiftRateSnapshotPaise), amount:fromPaise(row.wage) }))
       await exportRowsToXlsx(`shift-attendance-${todayISO()}.xlsx`, 'Shift Attendance', SHIFT_IMPORT_COLUMNS, data)
       toast.success(`Exported ${data.length} shift entries`)
     } else {
-      const data = selectEarningsBetween(s).map((r) => ({ employee:r.employeeName, production:fromPaise(r.productionEarned), shift:fromPaise(r.shiftWage), total:fromPaise(r.total) }))
-      await exportRowsToXlsx(`payroll-earnings-${todayISO()}.xlsx`, 'Payroll', [{key:'employee',label:'Employee'},{key:'production',label:'Production Earnings'},{key:'shift',label:'Shift Wage'},{key:'total',label:'Total'}], data)
+      const data = selectEarningsBetween(s).map((r) => ({ employee:r.employeeName, ...employeeDetails(r.employeeId), production:fromPaise(r.productionEarned), shift:fromPaise(r.shiftWage), total:fromPaise(r.total) }))
+      await exportRowsToXlsx(`payroll-earnings-${todayISO()}.xlsx`, 'Payroll', PAYROLL_EXPORT_COLUMNS, data)
       toast.success(`Exported ${data.length} payroll rows`)
     }
   }
@@ -342,6 +367,9 @@ function ProductionTab() {
         downtimeFrom: dtFrom || undefined,
         downtimeTo: dtTo || undefined,
         remark: remark.trim() || undefined,
+        // Send the rate already resolved by the form so the API can persist the
+        // same historical snapshot instead of performing a second lookup.
+        ratePaise: rate ?? undefined,
         totalPaymentPaise: totalPayment.trim() ? toPaise(Number(totalPayment)) : undefined,
       })
       toastCommandSuccess(editingId ? 'Production updated' : 'Production saved', res.cascade)
@@ -375,6 +403,7 @@ function ProductionTab() {
       reworkQty: intOf(rework) || undefined, mfQty: intOf(mf) || undefined,
       downtimeFrom: dtFrom || undefined, downtimeTo: dtTo || undefined,
       remark: remark.trim() || undefined,
+      ratePaise: rate ?? undefined,
       totalPaymentPaise: totalPayment.trim() ? toPaise(Number(totalPayment)) : undefined,
     }
   }

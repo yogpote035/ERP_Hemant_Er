@@ -324,7 +324,11 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
     if (!pl) {
       pl = {
         partNo: l.partNo,
-        partType: part?.description || part?.category || undefined,
+        // Do not print the technical import placeholder as a customer-facing
+        // Part Type. Only a real, user-entered part description is eligible.
+        partType: part?.description && part.description !== 'Imported from MIO workbook'
+          ? part.description
+          : undefined,
         dieNo: inw?.dieNo,
         drgEdtNo: part?.editionNo,
         ircBinNo: inw?.binGrcNo ?? inw?.binNo,

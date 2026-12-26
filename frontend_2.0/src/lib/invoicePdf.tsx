@@ -109,6 +109,7 @@ function InvoicePage({ m, copyLabel }: { m: InvoiceDocModel; copyLabel: typeof C
             <KV k="Invoice Date" v={m.invoiceDate} />
             <KV k="PO / Jobwork No" v={m.poJobworkNo || '—'} />
             <KV k="Motor Vehicle No" v={m.motorVehicleNo || '—'} />
+            <KV k="E-way Bill No" v={m.ewayBillNo || '—'} />
             <KV k="Dispatched Through" v={m.dispatchedThrough || '—'} />
             <KV k="Terms of Payment" v={m.termsOfPayment || '—'} />
             <KV k="Due Date" v={m.dueDate || '—'} />
@@ -160,8 +161,9 @@ function InvoicePage({ m, copyLabel }: { m: InvoiceDocModel; copyLabel: typeof C
               {p.drgEdtNo ? <Text style={s.spec}><Text style={s.specK}>Drg Edt No:</Text> {p.drgEdtNo}</Text> : null}
               {p.ircBinNo ? <Text style={s.spec}><Text style={s.specK}>JRC / BIN No:</Text> {p.ircBinNo}</Text> : null}
               {p.heatNos.length ? <Text style={s.spec}><Text style={s.specK}>Heat No:</Text> {p.heatNos.join(', ')}</Text> : null}
-              {p.rmSupplier ? <Text style={s.spec}><Text style={s.specK}>RM Supplier:</Text> {p.rmSupplier}</Text> : null}
               {p.finishWeightG != null ? <Text style={s.spec}><Text style={s.specK}>Finish Weight:</Text> {p.finishWeightG} GM</Text> : null}
+              {p.rmSupplier ? <Text style={s.spec}><Text style={s.specK}>RM Supplier:</Text> {p.rmSupplier}</Text> : null}
+              {p.finishWeightG != null ? <Text style={s.spec}><Text style={s.specK}>Total Weight:</Text> {(p.finishWeightG * p.totalQty).toFixed(3)} GM</Text> : null}
               {p.packingMode ? <Text style={s.spec}><Text style={s.specK}>Packing Mode:</Text> {p.packingMode}</Text> : null}
               {p.rejectionDetails.length ? <Text style={s.spec}><Text style={s.specK}>Rejection DC:</Text> {p.rejectionDetails.join('; ')}</Text> : null}
             </View>
