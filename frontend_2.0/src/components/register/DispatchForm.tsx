@@ -34,6 +34,8 @@ const schema = z
     billNo: z.string().optional(),
     billDate: z.string().optional(),
     dispatchDate: z.string().optional(),
+    custInvoiceNo: z.string().optional(),
+    custInvoiceDate: z.string().optional(),
     rate: z.number().nonnegative().optional(),
   })
   .superRefine((v, ctx) => {
@@ -82,6 +84,8 @@ export function DispatchForm({
           billNo: existing.billNo ?? '',
           billDate: existing.billDate ?? '',
           dispatchDate: existing.dispatchDate ?? '',
+          custInvoiceNo: existing.custInvoiceNo ?? '',
+          custInvoiceDate: existing.custInvoiceDate ?? '',
           rate: existing.rateSnapshotPaise != null ? fromPaise(existing.rateSnapshotPaise) : undefined,
         }
       : {
@@ -99,6 +103,8 @@ export function DispatchForm({
           billNo: '',
           billDate: todayISO(),
           dispatchDate: todayISO(),
+          custInvoiceNo: '',
+          custInvoiceDate: '',
           rate: defaultRate != null ? fromPaise(defaultRate) : undefined,
         },
   })
@@ -137,6 +143,8 @@ export function DispatchForm({
       billNo: v.billNo?.trim() || undefined,
       billDate: v.billDate || undefined,
       dispatchDate: v.dispatchDate || undefined,
+      custInvoiceNo: v.custInvoiceNo?.trim() || undefined,
+      custInvoiceDate: v.custInvoiceDate || undefined,
       ratePaise: v.kind === 'billed' && v.rate != null ? toPaise(v.rate) : undefined,
     }
     try {
@@ -193,6 +201,18 @@ export function DispatchForm({
           >
             <Input id="billNo" {...register('billNo')} aria-invalid={err('billNo') ? true : undefined} aria-describedby={descId('billNo')} />
           </Field>
+        </div>
+
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <div className="mb-2 text-[12px] font-semibold text-fg">Tier 1 customer invoice (optional at Delivery Challan stage)</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Customer invoice no." htmlFor="custInvoiceNo" hint="Enter later when the Tier 1 customer generates it">
+              <Input id="custInvoiceNo" {...register('custInvoiceNo')} />
+            </Field>
+            <Field label="Customer invoice date" htmlFor="custInvoiceDate">
+              <Input id="custInvoiceDate" type="date" {...register('custInvoiceDate')} />
+            </Field>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
