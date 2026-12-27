@@ -38,13 +38,13 @@ describe('stock selectors on seed', () => {
   })
   it('opening stock flows into the ledger (p6 +2000, p9 +1000)', () => {
     expect(selectPartStock(s, 'u1', 'p6').available).toBe(12000) // 2000 opening + 10000 received
-    expect(selectPartStock(s, 'u1', 'p9').available).toBe(6000) // 1000 + 8000 - 3000
+    expect(selectPartStock(s, 'u1', 'p9').available).toBe(5940) // 1000 + 8000 - 3000 - 60 rejection advice
   })
   it('inward open-balance states', () => {
     expect(selectInwardBalance(s, 'i1')).toBe('Dispatched')
     expect(selectInwardBalance(s, 'i4')).toBe('In-house')
     expect(selectInwardBalance(s, 'i5')).toBe('Partial')
-    expect(selectAvailableForInward(s, 'i5')).toBe(5000)
+    expect(selectAvailableForInward(s, 'i5')).toBe(4940) // 8000 - 3000 - 60 rejection advice
   })
 })
 

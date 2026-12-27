@@ -251,10 +251,6 @@ const EXPENSES: Expense[] = [
 // ── Rejection advices (rejected-material DCs; weight = qty × per-ring weight) ───
 // totalWeightGrams mirrors runSaveRejectionAdvice: round(qty × weightPerRingMg / 1000).
 const REJECTIONS: RejectionAdvice[] = [
-  // From the golden challan's 242-pc machine rejection (p3 scrap weight 93 g/pc).
-  { id: 'rej1', unitId: 'u1', customerId: 'c1', partId: 'p3', sourceInwardId: 'i1', rejDcNo: 'RJ/24-25/01', rejDate: '2025-02-10', mrQty: 242, frQty: 0, weightBasis: 'scrap', weightPerRingMg: 93000, totalWeightGrams: 22506, createdBy: ADMIN, createdAt: TS },
-  // p1 (OM-6308-A-2RS, scrap 162 g/pc): 120 MR + 30 FR.
-  { id: 'rej2', unitId: 'u1', customerId: 'c1', partId: 'p1', sourceInwardId: 'i2', rejDcNo: 'RJ/24-25/02', rejDate: '2025-02-15', mrQty: 120, frQty: 30, weightBasis: 'scrap', weightPerRingMg: 162000, totalWeightGrams: 24300, createdBy: ADMIN, createdAt: TS },
   // p9 (OM-6311-2RS) on finish-weight basis (652 g/pc).
   { id: 'rej3', unitId: 'u1', customerId: 'c1', partId: 'p9', sourceInwardId: 'i5', rejDcNo: 'RJ/24-25/03', rejDate: '2025-03-07', mrQty: 60, frQty: 0, weightBasis: 'finish', weightPerRingMg: 652000, totalWeightGrams: 39120, createdBy: ADMIN, createdAt: TS },
 ]
