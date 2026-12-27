@@ -162,7 +162,9 @@ export function DispatchForm({
       onClose={onClose}
       size="lg"
       title={existing ? 'Edit dispatch' : 'Record dispatch'}
-      description={`Challan ${inward.challanNo} · ${partNo}`}
+      description={existing
+        ? `Challan ${inward.challanNo} · ${partNo} · saved details loaded — add the Tier 1 customer invoice below`
+        : `Challan ${inward.challanNo} · ${partNo}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

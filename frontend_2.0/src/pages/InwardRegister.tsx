@@ -741,7 +741,7 @@ function DispatchSubRow({
   const grand: Paise | undefined = sub != null ? addP(sub, igst ?? (0 as Paise)) : undefined
 
   const dispatchActions: ActionMenuItem[] = [
-    ...(canEdit ? [{ key: 'edit', label: 'Edit dispatch', icon: <Pencil />, onClick: onEdit }] : []),
+    ...(canEdit ? [{ key: 'edit', label: 'Edit dispatch / customer invoice', icon: <Pencil />, onClick: onEdit }] : []),
     ...(canDelete ? [{ key: 'delete', label: 'Delete dispatch', icon: <Trash2 />, onClick: onDelete, danger: true }] : []),
   ]
 

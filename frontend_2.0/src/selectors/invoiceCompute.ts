@@ -381,8 +381,10 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
     )
     for (const id of sourceIds) relatedInwardIds.add(id)
     values(s.rejection.rejectionAdvices)
-      .filter((r) => relatedInwardIds.has(r.sourceInwardId) && r.unitId === inv.unitId)
-      .forEach((r) => pl.rejectionDetails.push(`${r.rejDcNo} · MR ${r.mrQty} + FR ${r.frQty} = ${r.mrQty + r.frQty} pcs · ${formatDMY(r.rejDate)}`))
+      .filter((r) => relatedInwardIds.has(r.sourceInwardId) && r.unitId === inv.unitId && r.rejDate >= inv.invoiceDate)
+      .forEach((r) => pl.rejectionDetails.push([
+        r.mrQty > 0 ? `M/C Rej ${r.mrQty}` : '', r.frQty > 0 ? `MF ${r.frQty}` : '',
+      ].filter(Boolean).join(' · ')))
     const rejectionBuckets: Array<[string, (d: Dispatch) => number | undefined]> = [
       ['M/C Rej', (d) => d?.mcRejQty],
       ['MF', (d) => d?.mfQty],
@@ -395,7 +397,7 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
       ['Other', (d) => d?.otherQty],
     ]
     values(s.inventory.dispatches)
-      .filter((d) => relatedInwardIds.has(d.inwardId) && d.billNo && (
+      .filter((d) => relatedInwardIds.has(d.inwardId) && d.billNo && (d.dispatchDate ?? d.billDate ?? '') >= inv.invoiceDate && (
         (d.mcRejQty ?? 0) > 0 || (d.mfQty ?? 0) > 0 || (d.shinLineQty ?? 0) > 0 ||
         (d.crackQty ?? 0) > 0 || (d.chipOffQty ?? 0) > 0 || (d.forgReturnQty ?? 0) > 0 ||
         (d.raiiQty ?? 0) > 0 || (d.shortQty ?? 0) > 0 || (d.otherQty ?? 0) > 0
@@ -405,9 +407,7 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
           .map(([label, read]) => [label, read(d) ?? 0] as const)
           .filter(([, qty]) => qty > 0)
           .map(([label, qty]) => `${label} ${qty}`)
-        const total = d.okQty + d.mcRejQty + d.mfQty + (d.shinLineQty ?? 0) + (d.crackQty ?? 0) +
-          (d.chipOffQty ?? 0) + (d.forgReturnQty ?? 0) + (d.raiiQty ?? 0) + (d.shortQty ?? 0) + (d.otherQty ?? 0)
-        pl.rejectionDetails.push(`${d.billNo} · ${buckets.join(' · ')} · Total ${total} pcs · ${formatDMY(d.dispatchDate ?? d.billDate ?? '')}`)
+        pl.rejectionDetails.push(buckets.join(' · '))
       })
     pl.rejectionDetails = [...new Set(pl.rejectionDetails)]
   }

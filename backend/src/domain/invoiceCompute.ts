@@ -361,15 +361,19 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
     )
     for (const id of sourceIds) relatedInwardIds.add(id)
     values(s.rejection.rejectionAdvices)
-      .filter((r) => relatedInwardIds.has(r.sourceInwardId) && r.unitId === inv.unitId)
-      .forEach((r) => pl.rejectionDetails.push(`${r.rejDcNo} · MR ${r.mrQty} + FR ${r.frQty} = ${r.mrQty + r.frQty} pcs · ${formatDMY(r.rejDate)}`))
+      .filter((r) => relatedInwardIds.has(r.sourceInwardId) && r.unitId === inv.unitId && r.rejDate >= inv.invoiceDate)
+      .forEach((r) => pl.rejectionDetails.push([
+        r.mrQty > 0 ? `M/C Rej ${r.mrQty}` : '', r.frQty > 0 ? `MF ${r.frQty}` : '',
+      ].filter(Boolean).join(' · ')))
     values(s.inventory.dispatches)
-      .filter((d) => relatedInwardIds.has(d.inwardId) && d.billNo && (
+      .filter((d) => relatedInwardIds.has(d.inwardId) && d.billNo && (d.dispatchDate ?? d.billDate ?? '') >= inv.invoiceDate && (
         (d.mcRejQty ?? 0) > 0 || (d.mfQty ?? 0) > 0 || (d.shinLineQty ?? 0) > 0 ||
         (d.crackQty ?? 0) > 0 || (d.chipOffQty ?? 0) > 0 || (d.forgReturnQty ?? 0) > 0 ||
         (d.raiiQty ?? 0) > 0 || (d.shortQty ?? 0) > 0 || (d.otherQty ?? 0) > 0
       ))
-      .forEach((d) => pl.rejectionDetails.push(`${d.billNo} · ${d.okQty + d.mcRejQty + d.mfQty} pcs · ${formatDMY(d.dispatchDate ?? d.billDate ?? '')}`))
+      .forEach((d) => pl.rejectionDetails.push([
+        d.mcRejQty > 0 ? `M/C Rej ${d.mcRejQty}` : '', d.mfQty > 0 ? `MF ${d.mfQty}` : '',
+      ].filter(Boolean).join(' · ')))
     pl.rejectionDetails = [...new Set(pl.rejectionDetails)]
   }
 
