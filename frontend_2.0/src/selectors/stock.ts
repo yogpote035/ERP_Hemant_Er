@@ -78,7 +78,7 @@ export function selectPartStock(s: RootState, unitId: Id, partId: Id, from?: str
     .reduce((a, r) => a + rejectionAdviceQty(r), 0)
   const consumed = disp.reduce((a, d) => a + dispatchTotalQty(d), adviceQty)
   const opening = openingOfPart(s, unitId, partId)
-  return { unitId, partId, opening, received, consumed, ok, mcRej, mf, otherRejection, available: opening + received - consumed }
+  return { unitId, partId, opening, received, consumed, ok, mcRej, mf, otherRejection, available: Math.max(0, opening + received - consumed) }
 }
 
 export interface LedgerEntry {
