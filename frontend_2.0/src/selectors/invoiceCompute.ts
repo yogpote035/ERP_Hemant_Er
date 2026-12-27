@@ -228,6 +228,7 @@ export interface InvoiceDocDc {
 }
 
 export interface InvoiceDocPartLine {
+  partId: Id
   partNo: string
   partType?: string
   dieNo?: string
@@ -323,6 +324,7 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
     let pl = byPart.get(l.partId)
     if (!pl) {
       pl = {
+        partId: l.partId,
         partNo: l.partNo,
         // Do not print the technical import placeholder as a customer-facing
         // Part Type. Only a real, user-entered part description is eligible.
@@ -335,7 +337,9 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
         heatNos: [],
         rmSupplier,
         finishWeightG: part ? part.finishWtMg / 1000 : undefined,
-        packingMode: part?.packingMode, // Part-master "Packing Mode" (e.g. GSP-2)
+        // Keep the frozen invoice value available for older/finalized invoices
+        // even when the current part master no longer carries the mode.
+        packingMode: part?.packingMode ?? inv.packing?.find((box) => box.mode)?.mode,
         rejectionDetails: [],
         sourceInwardIds: [],
         hsnSac: l.hsnSac || part?.hsnSac || '',
@@ -370,8 +374,14 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
   // every challan-wise rejection against the material billed.
   for (const pl of byPart.values()) {
     const sourceIds = new Set(pl.sourceInwardIds)
+    const relatedInwardIds = new Set(
+      values(s.inventory.inwards)
+        .filter((inw) => inw.unitId === inv.unitId && inw.partId === pl.partId)
+        .map((inw) => inw.id)
+    )
+    for (const id of sourceIds) relatedInwardIds.add(id)
     values(s.rejection.rejectionAdvices)
-      .filter((r) => sourceIds.has(r.sourceInwardId) && r.unitId === inv.unitId)
+      .filter((r) => relatedInwardIds.has(r.sourceInwardId) && r.unitId === inv.unitId)
       .forEach((r) => pl.rejectionDetails.push(`${r.rejDcNo} · MR ${r.mrQty} + FR ${r.frQty} = ${r.mrQty + r.frQty} pcs · ${formatDMY(r.rejDate)}`))
     const rejectionBuckets: Array<[string, (d: Dispatch) => number | undefined]> = [
       ['M/C Rej', (d) => d?.mcRejQty],
@@ -385,7 +395,11 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
       ['Other', (d) => d?.otherQty],
     ]
     values(s.inventory.dispatches)
-      .filter((d) => d.kind === 'rejection' && sourceIds.has(d.inwardId) && d.billNo)
+      .filter((d) => relatedInwardIds.has(d.inwardId) && d.billNo && (
+        (d.mcRejQty ?? 0) > 0 || (d.mfQty ?? 0) > 0 || (d.shinLineQty ?? 0) > 0 ||
+        (d.crackQty ?? 0) > 0 || (d.chipOffQty ?? 0) > 0 || (d.forgReturnQty ?? 0) > 0 ||
+        (d.raiiQty ?? 0) > 0 || (d.shortQty ?? 0) > 0 || (d.otherQty ?? 0) > 0
+      ))
       .forEach((d) => {
         const buckets = rejectionBuckets
           .map(([label, read]) => [label, read(d) ?? 0] as const)
