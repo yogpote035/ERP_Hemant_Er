@@ -153,6 +153,8 @@ export interface InvoiceRow {
 export interface InvoicePdfModel {
   invoiceNo: string
   invoiceDate: string
+  customerInvoiceNo?: string
+  customerInvoiceDate?: string
   dueDate?: string
   taxKind: TaxKind
   issuerName: string
@@ -250,6 +252,8 @@ export interface InvoiceDocPartLine {
 export interface InvoiceDocModel {
   invoiceNo: string
   invoiceDate: string
+  customerInvoiceNo?: string
+  customerInvoiceDate?: string
   dueDate?: string
   taxKind: TaxKind
   /** Single headline GST% when all lines share one rate (else undefined). */
@@ -313,6 +317,7 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
   const byPart = new Map<string, InvoiceDocPartLine>()
   const allPoNos: (string | undefined)[] = []
   const allCustInv: (string | undefined)[] = []
+  const allCustInvDates: (string | undefined)[] = []
   for (const l of computed.lines) {
     const d = getById(s.inventory.dispatches, l.dispatchId)
     const inw = d ? getById(s.inventory.inwards, d.inwardId) : undefined
@@ -320,6 +325,7 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
     const rmSupplier = inw?.rmSupplierName || (inw?.vendorId ? getById(s.masters.vendors, inw.vendorId)?.name : undefined)
     allPoNos.push(inw?.poNo)
     allCustInv.push(d?.custInvoiceNo)
+    allCustInvDates.push(d?.custInvoiceDate)
 
     let pl = byPart.get(l.partId)
     if (!pl) {
@@ -357,10 +363,9 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
     pl.rmSupplier ??= rmSupplier
     if (inw?.batchHeatNo && !pl.heatNos.includes(inw.batchHeatNo)) pl.heatNos.push(inw.batchHeatNo)
     pl.dcs.push({
-      // The printed column is the customer's D.C. reference (normally the
-      // inward challan), not our generated outward D.C. number.
-      dcNo: d?.custInvoiceNo || inw?.challanNo || d?.billNo || '—',
-      dcDate: d?.billDate ? formatDMY(d.billDate) : d?.dispatchDate ? formatDMY(d.dispatchDate) : undefined,
+      // The printed columns are the Tier 1 customer's invoice reference.
+      dcNo: d?.custInvoiceNo || '—',
+      dcDate: d?.custInvoiceDate ? formatDMY(d.custInvoiceDate) : undefined,
       qty: l.qty,
       ratePaise: l.ratePaise,
       amountPaise: l.amountPaise,
@@ -432,6 +437,8 @@ export function selectInvoiceDocModel(s: RootState, invoiceId: Id): InvoiceDocMo
   return {
     invoiceNo: inv.billNo,
     invoiceDate: formatDMY(inv.invoiceDate),
+    customerInvoiceNo: uniq(allCustInv).join(', ') || undefined,
+    customerInvoiceDate: uniq(allCustInvDates).map(formatDMY).join(', ') || undefined,
     dueDate: inv.dueDate ? formatDMY(inv.dueDate) : undefined,
     taxKind,
     uniformGstPct,

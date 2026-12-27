@@ -107,6 +107,8 @@ function InvoicePage({ m, copyLabel }: { m: InvoiceDocModel; copyLabel: typeof C
           <View style={s.half}>
             <KV k="Invoice No" v={m.invoiceNo} />
             <KV k="Invoice Date" v={m.invoiceDate} />
+            <KV k="Customer Invoice No" v={m.customerInvoiceNo || '—'} />
+            <KV k="Customer Invoice Date" v={m.customerInvoiceDate || '—'} />
             <KV k="PO / Jobwork No" v={m.poJobworkNo || '—'} />
             <KV k="Motor Vehicle No" v={m.motorVehicleNo || '—'} />
             <KV k="E-way Bill No" v={m.ewayBillNo || '—'} />
@@ -142,8 +144,8 @@ function InvoicePage({ m, copyLabel }: { m: InvoiceDocModel; copyLabel: typeof C
         <View style={[s.box, s.row, s.th]}>
           <Text style={[s.cell, { width: COLS.sr }]}>Sl</Text>
           <Text style={[s.cell, { width: COLS.desc }]}>Description & Specification of Goods</Text>
-          <Text style={[s.cell, { width: COLS.dcno }]}>Customer D.C No</Text>
-          <Text style={[s.cell, { width: COLS.dcdt }]}>D.C Date</Text>
+          <Text style={[s.cell, { width: COLS.dcno }]}>Customer Invoice No</Text>
+          <Text style={[s.cell, { width: COLS.dcdt }]}>Customer Invoice Date</Text>
           <Text style={[s.cell, { width: COLS.hsn }]}>HSN/SAC</Text>
           <Text style={[s.cell, s.right, { width: COLS.qty }]}>Qty (Nos)</Text>
           <Text style={[s.cell, s.right, { width: COLS.rate }]}>Rate</Text>
@@ -156,15 +158,15 @@ function InvoicePage({ m, copyLabel }: { m: InvoiceDocModel; copyLabel: typeof C
             <Text style={[s.cell, { width: COLS.sr }]}>{i + 1}</Text>
             <View style={[s.cell, { width: COLS.desc }]}>
               <View style={s.spec}><Text><Text style={s.specK}>Part No:</Text> <Text style={s.bold}>{p.partNo}</Text></Text></View>
-              {p.partType ? <Text style={s.spec}><Text style={s.specK}>Part Type:</Text> {p.partType}</Text> : null}
-              {p.dieNo ? <Text style={s.spec}><Text style={s.specK}>Die No:</Text> {p.dieNo}</Text> : null}
+              <Text style={s.spec}><Text style={s.specK}>Part Type:</Text> {p.partType || '—'}</Text>
+              <Text style={s.spec}><Text style={s.specK}>Die No:</Text> {p.dieNo || '—'}</Text>
               {p.drgEdtNo ? <Text style={s.spec}><Text style={s.specK}>Drg Edt No:</Text> {p.drgEdtNo}</Text> : null}
               {p.ircBinNo ? <Text style={s.spec}><Text style={s.specK}>JRC / BIN No:</Text> {p.ircBinNo}</Text> : null}
               {p.heatNos.length ? <Text style={s.spec}><Text style={s.specK}>Heat No:</Text> {p.heatNos.join(', ')}</Text> : null}
               {p.finishWeightG != null ? <Text style={s.spec}><Text style={s.specK}>Finish Weight:</Text> {p.finishWeightG} GM</Text> : null}
-              {p.rmSupplier ? <Text style={s.spec}><Text style={s.specK}>RM Supplier:</Text> {p.rmSupplier}</Text> : null}
+              <Text style={s.spec}><Text style={s.specK}>RM Supplier:</Text> {p.rmSupplier || '—'}</Text>
               {p.finishWeightG != null ? <Text style={s.spec}><Text style={s.specK}>Total Weight:</Text> {(p.finishWeightG * p.totalQty).toFixed(3)} GM</Text> : null}
-              {p.packingMode ? <Text style={s.spec}><Text style={s.specK}>Packing Mode:</Text> {p.packingMode}</Text> : null}
+              <Text style={s.spec}><Text style={s.specK}>Packing Mode:</Text> {p.packingMode || '—'}</Text>
               {p.rejectionDetails.length ? <Text style={s.spec}><Text style={s.specK}>Rejection Details:</Text> {p.rejectionDetails.join('; ')}</Text> : null}
             </View>
             <View style={[s.cell, { width: COLS.dcno }]}>{p.dcs.map((d, j) => <Text key={j}>{d.dcNo}</Text>)}</View>

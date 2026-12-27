@@ -924,6 +924,8 @@ function InvoicePreview({ invoiceId, onClose, onPdf }: { invoiceId: Id; onClose:
           <div className="space-y-0.5 p-2.5">
             <KV k="Invoice No" v={m.invoiceNo} mono strong />
             <KV k="Invoice Date" v={m.invoiceDate} />
+            <KV k="Customer Invoice No" v={m.customerInvoiceNo || '—'} />
+            <KV k="Customer Invoice Date" v={m.customerInvoiceDate || '—'} />
             <KV k="PO / Jobwork No" v={m.poJobworkNo || '—'} />
             <KV k="Motor Vehicle No" v={m.motorVehicleNo || '—'} mono />
             <KV k="E-way Bill No" v={m.ewayBillNo || '—'} mono />
@@ -961,8 +963,8 @@ function InvoicePreview({ invoiceId, onClose, onPdf }: { invoiceId: Id; onClose:
             <tr className="bg-[#f1f5f9] text-left text-[9px] uppercase tracking-wide text-[#475569]">
               <Th>Sl</Th>
               <Th>Description &amp; Specification of Goods</Th>
-              <Th>Customer D.C No</Th>
-              <Th>D.C Date</Th>
+              <Th>Customer Invoice No</Th>
+              <Th>Customer Invoice Date</Th>
               <Th>HSN/SAC</Th>
               <Th className="text-right">Qty (Nos)</Th>
               <Th className="text-right">Rate</Th>
@@ -977,15 +979,15 @@ function InvoicePreview({ invoiceId, onClose, onPdf }: { invoiceId: Id; onClose:
                 <Td>{i + 1}</Td>
                 <Td className="space-y-0.5">
                   <Spec k="Part No" v={p.partNo} bold />
-                  {p.partType ? <Spec k="Part Type" v={p.partType} /> : null}
-                  {p.dieNo ? <Spec k="Die No" v={p.dieNo} /> : null}
+                  <Spec k="Part Type" v={p.partType || '—'} />
+                  <Spec k="Die No" v={p.dieNo || '—'} />
                   {p.drgEdtNo ? <Spec k="Drg Edt No" v={p.drgEdtNo} /> : null}
                   {p.ircBinNo ? <Spec k="JRC / BIN No" v={p.ircBinNo} /> : null}
                   {p.heatNos.length ? <Spec k="Heat No" v={p.heatNos.join(', ')} /> : null}
                   {p.finishWeightG != null ? <Spec k="Finish Weight" v={`${p.finishWeightG} GM`} /> : null}
-                  {p.rmSupplier ? <Spec k="RM Supplier" v={p.rmSupplier} /> : null}
+                  <Spec k="RM Supplier" v={p.rmSupplier || '—'} />
                   {p.finishWeightG != null ? <Spec k="Total Weight" v={`${(p.finishWeightG * p.totalQty).toFixed(3)} GM`} /> : null}
-                  {p.packingMode ? <Spec k="Packing Mode" v={p.packingMode} /> : null}
+                  <Spec k="Packing Mode" v={p.packingMode || '—'} />
                   {p.rejectionDetails.length ? <Spec k="Rejection Details" v={p.rejectionDetails.join('; ')} /> : null}
                 </Td>
                 <Td className="font-mono">{p.dcs.map((d, j) => <div key={j}>{d.dcNo}</div>)}</Td>
