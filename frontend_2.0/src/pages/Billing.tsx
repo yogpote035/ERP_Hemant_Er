@@ -462,6 +462,9 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
   const [issuerVendorId, setIssuerVendorId] = useState(invoice.issuerKind === 'supplier' ? invoice.issuerId : '')
   const [invoiceDate, setInvoiceDate] = useState(invoice.invoiceDate)
   const [dueDate, setDueDate] = useState(invoice.dueDate ?? addDaysISO(invoice.invoiceDate || todayISO(), 45))
+  const firstDispatch = lines.length ? getById(useStore.getState().inventory.dispatches, lines[0]?.dispatchId ?? '') : undefined
+  const [customerInvoiceNo, setCustomerInvoiceNo] = useState(firstDispatch?.custInvoiceNo ?? '')
+  const [customerInvoiceDate, setCustomerInvoiceDate] = useState(firstDispatch?.custInvoiceDate ?? '')
   const [ewayBillNo, setEwayBillNo] = useState(invoice.ewayBillNo ?? '')
   const [vehicleNo, setVehicleNo] = useState(invoice.vehicleNo ?? '')
   const [transporter, setTransporter] = useState(invoice.transporter ?? '')
@@ -477,6 +480,20 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
   const clearBuf = (id: string) => {
     setQtyBuf((p) => { const n = { ...p }; delete n[id]; return n })
     setRateBuf((p) => { const n = { ...p }; delete n[id]; return n })
+  }
+  function saveCustomerInvoiceDetails() {
+    if (!canEditLine) return
+    for (const line of lines) {
+      const d = getById(useStore.getState().inventory.dispatches, line.dispatchId)
+      if (!d || (d.custInvoiceNo ?? '') === customerInvoiceNo.trim() && (d.custInvoiceDate ?? '') === customerInvoiceDate) continue
+      runSaveDispatch({
+        id: d.id, inwardId: d.inwardId, kind: d.kind, okQty: d.okQty, mcRejQty: d.mcRejQty, mfQty: d.mfQty,
+        shinLineQty: d.shinLineQty, crackQty: d.crackQty, chipOffQty: d.chipOffQty, forgReturnQty: d.forgReturnQty,
+        raiiQty: d.raiiQty, shortQty: d.shortQty, otherQty: d.otherQty, billNo: d.billNo, billDate: d.billDate,
+        dispatchDate: d.dispatchDate, ratePaise: d.rateSnapshotPaise, custInvoiceNo: customerInvoiceNo.trim() || undefined,
+        custInvoiceDate: customerInvoiceDate || undefined, remarks: d.remarks,
+      })
+    }
   }
 
   function commitLine(l: { dispatchId: Id; qty: number; ratePaise: Paise }) {
@@ -552,6 +569,7 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
   function onFinalize() {
     setSubmitting(true)
     try {
+      saveCustomerInvoiceDetails()
       const res = runFinalizeInvoice({
         invoiceId: invoice.id,
         customerId,
@@ -574,6 +592,7 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
   function onSaveDraft() {
     setSubmitting(true)
     try {
+      saveCustomerInvoiceDetails()
       const res = runEditDraftInvoice({
         invoiceId: invoice.id,
         customerId: customerId || undefined,
@@ -663,6 +682,14 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
             <span className="text-[11.5px] font-medium text-muted-fg">Due date (45 days)</span>
             <input type="date" className="input h-9" value={dueDate} min={invoiceDate || undefined} onChange={(e) => setDueDate(e.target.value)} />
           </label>
+        </div>
+
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <div className="mb-2 text-[12px] font-semibold">Tier 1 customer invoice details</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <TxtField label="Customer invoice no." value={customerInvoiceNo} set={setCustomerInvoiceNo} placeholder="Enter Tier 1 invoice no." />
+            <label className="flex flex-col gap-1.5"><span className="text-[11.5px] font-medium text-muted-fg">Customer invoice date</span><input type="date" className="input h-9" value={customerInvoiceDate} onChange={(e) => setCustomerInvoiceDate(e.target.value)} /></label>
+          </div>
         </div>
 
         {/* Dispatch & transport — all optional, printed on the GST invoice. */}
