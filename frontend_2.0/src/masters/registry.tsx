@@ -108,12 +108,12 @@ const unitMaster = defineMaster<Unit, UnitForm>({
     { key: 'active', header: 'Status', render: activeCell },
   ],
   fields: [
-    { kind: 'text', name: 'name', label: 'Unit name', colSpan: 2 },
-    { kind: 'text', name: 'code', label: 'Short code', placeholder: 'HEW', hint: 'Example: HEW for Hemant Engineering Works' },
-    { kind: 'text', name: 'gstin', label: 'GSTIN' },
-    { kind: 'text', name: 'stateCode', label: 'State code', hint: STATE_HINT },
-    { kind: 'number', name: 'seqPad', label: 'Invoice seq padding', min: 1, max: 8, hint: 'Example: padding 3 turns invoice sequence 7 into 007' },
-    { kind: 'text', name: 'invoiceFormat', label: 'Invoice format', lockable: true, hint: 'HEW default: HEW/{FY}/{seq}. For FY 26-27 with padding 3, sequence 7 becomes HEW/26-27/007', colSpan: 2 },
+    { kind: 'text', name: 'name', label: 'Unit name', required: true, colSpan: 2 },
+    { kind: 'text', name: 'code', label: 'Short code', required: true, placeholder: 'HEW', hint: 'Example: HEW for Hemant Engineering Works' },
+    { kind: 'text', name: 'gstin', label: 'GSTIN', required: true },
+    { kind: 'text', name: 'stateCode', label: 'State code', required: true, hint: STATE_HINT },
+    { kind: 'number', name: 'seqPad', label: 'Invoice seq padding', required: true, min: 1, max: 8, hint: 'Example: padding 3 turns invoice sequence 7 into 007' },
+    { kind: 'text', name: 'invoiceFormat', label: 'Invoice format', required: true, lockable: true, hint: 'HEW default: HEW/{FY}/{seq}. For FY 26-27 with padding 3, sequence 7 becomes HEW/26-27/007', colSpan: 2 },
     { kind: 'textarea', name: 'addressLines', label: 'Address (one line each)', colSpan: 2 },
     { kind: 'text', name: 'bankName', label: 'Bank name' },
     { kind: 'text', name: 'bankBranch', label: 'Bank branch' },
@@ -153,7 +153,7 @@ const partSchema = z.object({
   description: z.string().optional(),
   uom: z.string().min(1, 'Required'),
   hsnSac: z.string().min(1, 'Required'),
-  gstPct: z.string().min(1, 'Required'),
+  gstPct: z.string().regex(/^(?:0|[1-9]\d?)(?:\.\d{1,2})?$/, 'Enter GST between 0 and 99.99'),
   finishWtG: z.number({ invalid_type_error: 'Number' }).nonnegative(),
   scrapWtG: z.number({ invalid_type_error: 'Number' }).nonnegative(),
   rmRate: z.number({ invalid_type_error: 'Number' }).nonnegative().optional(),
@@ -188,17 +188,17 @@ const partMaster = defineMaster<Part, PartForm>({
     { key: 'active', header: 'Status', render: activeCell },
   ],
   fields: [
-    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions },
-    { kind: 'text', name: 'partNo', label: 'Part number' },
-    { kind: 'text', name: 'materialCode', label: 'Material code' },
-    { kind: 'text', name: 'uom', label: 'UOM', placeholder: 'NOS / KG' },
-    { kind: 'text', name: 'hsnSac', label: 'HSN/SAC' },
-    { kind: 'select', name: 'gstPct', label: 'GST %', options: GST_OPTIONS },
-    { kind: 'number', name: 'finishWtG', label: 'Finish Wt / pc (g)', step: 0.001, min: 0 },
-    { kind: 'number', name: 'scrapWtG', label: 'Scrap weight (g)', step: 0.001, min: 0 },
+    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions, required: true },
+    { kind: 'text', name: 'partNo', label: 'Part number', required: true },
+    { kind: 'text', name: 'materialCode', label: 'Material code', required: true },
+    { kind: 'text', name: 'uom', label: 'UOM', required: true, placeholder: 'NOS / KG' },
+    { kind: 'text', name: 'hsnSac', label: 'HSN/SAC', required: true },
+    { kind: 'select', name: 'gstPct', label: 'GST %', options: GST_OPTIONS, required: true },
+    { kind: 'number', name: 'finishWtG', label: 'Finish Wt / pc (g)', required: true, step: 0.001, min: 0 },
+    { kind: 'number', name: 'scrapWtG', label: 'Scrap weight (g)', required: true, step: 0.001, min: 0 },
     { kind: 'number', name: 'rmRate', label: 'RM Rate / pc (₹)', step: 0.01, min: 0 },
     { kind: 'number', name: 'rmWtG', label: 'RM Wt / pc (g)', step: 0.001, min: 0 },
-    { kind: 'number', name: 'avgQtyPerBox', label: 'Avg Qty per Box', min: 1 },
+    { kind: 'number', name: 'avgQtyPerBox', label: 'Avg Qty per Box', required: true, min: 1 },
     { kind: 'text', name: 'packingMode', label: 'Packing Mode', placeholder: 'GSP-2' },
     { kind: 'text', name: 'editionNo', label: 'Edition no.' },
     { kind: 'text', name: 'defaultPoNo', label: 'Default PO no.' },
@@ -265,7 +265,7 @@ const vendorSchema = z.object({
   addressLines: z.string().optional(),
   bankName: z.string().optional(),
   accountNo: z.string().optional(),
-  ifsc: z.string().optional(),
+  ifsc: z.string().trim().regex(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, 'Enter a valid IFSC code').optional().or(z.literal('')),
   remarks: z.string().optional(),
 })
 type VendorForm = z.infer<typeof vendorSchema>
@@ -290,8 +290,8 @@ const vendorMaster = defineMaster<Vendor, VendorForm>({
     { key: 'active', header: 'Status', render: activeCell },
   ],
   fields: [
-    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions },
-    { kind: 'text', name: 'name', label: 'Vendor name', colSpan: 2 },
+    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions, required: true },
+    { kind: 'text', name: 'name', label: 'Vendor name', required: true, colSpan: 2 },
     { kind: 'text', name: 'contactPerson', label: 'Contact person' },
     { kind: 'text', name: 'phone', label: 'Phone' },
     { kind: 'text', name: 'email', label: 'Email' },
@@ -377,10 +377,10 @@ const customerMaster = defineMaster<Customer, CustomerForm>({
     { key: 'active', header: 'Status', render: activeCell },
   ],
   fields: [
-    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions },
-    { kind: 'text', name: 'name', label: 'Customer name', colSpan: 2 },
-    { kind: 'text', name: 'gstin', label: 'GSTIN' },
-    { kind: 'text', name: 'stateCode', label: 'State code', hint: STATE_HINT },
+    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions, required: true },
+    { kind: 'text', name: 'name', label: 'Customer name', required: true, colSpan: 2 },
+    { kind: 'text', name: 'gstin', label: 'GSTIN', required: true },
+    { kind: 'text', name: 'stateCode', label: 'State code', required: true, hint: STATE_HINT },
     { kind: 'text', name: 'pan', label: 'PAN', placeholder: 'e.g. ABCDE1234F' },
     { kind: 'number', name: 'paymentTermsDays', label: 'Payment terms (days)', min: 0 },
     { kind: 'textarea', name: 'addressLines', label: 'Address (one line each)', colSpan: 2 },
@@ -461,8 +461,8 @@ const machineMaster = defineMaster<Machine, MachineForm>({
     { key: 'active', header: 'Status', render: activeCell },
   ],
   fields: [
-    { kind: 'text', name: 'machineNo', label: 'Machine number' },
-    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions },
+    { kind: 'text', name: 'machineNo', label: 'Machine number', required: true },
+    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions, required: true },
     { kind: 'textarea', name: 'description', label: 'Description of machine', colSpan: 2 },
     { kind: 'text', name: 'manufacturer', label: 'Name of manufacturer / Make by' },
     { kind: 'text', name: 'modelNo', label: 'Machine model no.' },
@@ -528,8 +528,8 @@ const operationMaster = defineMaster<Operation, OperationForm>({
     { key: 'active', header: 'Status', render: activeCell },
   ],
   fields: [
-    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions },
-    { kind: 'text', name: 'code', label: 'Operation code' },
+    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions, required: true },
+    { kind: 'text', name: 'code', label: 'Operation code', required: true },
     { kind: 'textarea', name: 'description', label: 'Description', colSpan: 2 },
   ],
   emptyForm: () => ({}),
@@ -553,8 +553,8 @@ const employeeSchema = z.object({
   empCode: z.string().min(1, 'Required'),
   aadhaarNo: z.string().regex(/^\d{12}$/, 'Enter exactly 12 digits').optional().or(z.literal('')),
   address: z.string().optional(),
-  bankAccountNo: z.string().optional(),
-  ifscCode: z.string().optional(),
+  bankAccountNo: z.string().trim().regex(/^\d{8,18}$/, 'Enter an account number with 8–18 digits').optional().or(z.literal('')),
+  ifscCode: z.string().trim().regex(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, 'Enter a valid IFSC code, e.g. HDFC0001234').optional().or(z.literal('')),
   phone: z.string().regex(/^\d{10}$/, 'Enter exactly 10 digits').optional().or(z.literal('')),
   labourType: z.enum(['production', 'shift', 'both', 'helper', 'operator', 'supervisor', 'job_inspector']),
   standardShiftRate: z.number({ invalid_type_error: 'Number' }).nonnegative(),
@@ -611,7 +611,9 @@ const employeeMaster = defineMaster<Employee, EmployeeForm>({
     active: ctx.existing?.active ?? true,
   }),
   extraValidate: (v, s, existingId) =>
-    !!v.empCode?.trim() && values(s.masters.employees).some(
+    (!!v.bankAccountNo?.trim() !== !!v.ifscCode?.trim())
+      ? 'Bank account number and IFSC code must be entered together'
+      : !!v.empCode?.trim() && values(s.masters.employees).some(
       (e) => e.id !== existingId && e.unitId === v.unitId && e.empCode.trim().toLowerCase() === v.empCode.trim().toLowerCase()
     )
       ? 'An employee with this code already exists in this unit'
@@ -624,7 +626,7 @@ const openingSchema = z.object({
   unitId: z.string().min(1, 'Required'),
   partId: z.string().min(1, 'Required'),
   fy: z.string().regex(/^\d{2}-\d{2}$/, 'Format YY-YY (e.g. 24-25)'),
-  openingQty: z.number({ invalid_type_error: 'Number' }).int().min(0),
+  openingQty: z.number({ invalid_type_error: 'Number' }).int().positive('Opening quantity must be greater than zero'),
   asOfDate: z.string().min(1, 'Required'),
 })
 type OpeningForm = z.infer<typeof openingSchema>
@@ -647,11 +649,11 @@ const openingMaster = defineMaster<StockOpening, OpeningForm>({
     { key: 'date', header: 'As of', render: (o) => o.asOfDate },
   ],
   fields: [
-    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions },
-    { kind: 'select', name: 'partId', label: 'Part', options: partOptions },
-    { kind: 'text', name: 'fy', label: 'Financial year', placeholder: '24-25' },
-    { kind: 'number', name: 'openingQty', label: 'Opening quantity', min: 0 },
-    { kind: 'date', name: 'asOfDate', label: 'As of date' },
+    { kind: 'select', name: 'unitId', label: 'Unit', options: unitOptions, required: true },
+    { kind: 'select', name: 'partId', label: 'Part', options: partOptions, required: true },
+    { kind: 'text', name: 'fy', label: 'Financial year', placeholder: '24-25', required: true },
+    { kind: 'number', name: 'openingQty', label: 'Opening quantity', required: true, min: 1 },
+    { kind: 'date', name: 'asOfDate', label: 'As of date', required: true },
   ],
   emptyForm: () => ({ asOfDate: todayISO() }),
   toForm: (o) => ({ unitId: o.unitId, partId: o.partId, fy: o.fy, openingQty: o.openingQty, asOfDate: o.asOfDate }),
@@ -674,7 +676,7 @@ const openingMaster = defineMaster<StockOpening, OpeningForm>({
 // ── RM rates ─────────────────────────────────────────────────────────────────────
 const rmRateSchema = z.object({
   partId: z.string().min(1, 'Required'),
-  rate: z.number({ invalid_type_error: 'Number' }).nonnegative(),
+  rate: z.number({ invalid_type_error: 'Number' }).positive('Rate must be greater than zero'),
   effectiveFrom: z.string().min(1, 'Required'),
 })
 type RmRateForm = z.infer<typeof rmRateSchema>
@@ -737,7 +739,7 @@ const prodRateSchema = z.object({
   partId: z.string().min(1, 'Required'),
   machineId: z.string().optional(),
   operationId: z.string().optional(),
-  rate: z.number({ invalid_type_error: 'Number' }).nonnegative(),
+  rate: z.number({ invalid_type_error: 'Number' }).positive('Rate must be greater than zero'),
   effectiveFrom: z.string().min(1, 'Required'),
 })
 type ProdRateForm = z.infer<typeof prodRateSchema>

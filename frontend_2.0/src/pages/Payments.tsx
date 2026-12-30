@@ -172,6 +172,7 @@ function RecordPaymentModal({ outstanding, onClose, onDone }: { outstanding: Out
   const [date, setDate] = useState(todayISO())
   const [alloc, setAlloc] = useState<Record<Id, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const allocations = useMemo(
     () =>
@@ -190,12 +191,17 @@ function RecordPaymentModal({ outstanding, onClose, onDone }: { outstanding: Out
   }
 
   function onSave() {
+    setFormError('')
+    if (!date) { setFormError('Payment date is required'); return }
+    if (mode !== 'cash' && !ref.trim()) { setFormError('Transaction ID / UTR / cheque number is required for this payment mode'); return }
+    if (allocations.length === 0) { setFormError('Allocate the payment to at least one invoice'); return }
     setSubmitting(true)
     try {
       const res = runRecordPayment({ mode, ref: ref.trim(), date, amountPaise: total, allocations })
       toastCommandSuccess('Payment recorded', res.cascade)
       onDone()
     } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not record payment')
       toastCommandError(e)
     } finally {
       setSubmitting(false)
@@ -219,6 +225,7 @@ function RecordPaymentModal({ outstanding, onClose, onDone }: { outstanding: Out
       }
     >
       <div className="space-y-4">
+        {formError ? <div className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger">{formError}</div> : null}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-[11.5px] font-medium text-muted-fg">Mode</span>

@@ -238,6 +238,7 @@ function UserFormDrawer({ user, unitOpts, onClose }: { user: User | null; unitOp
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
 
   function toggleUnit(id: Id) {
     setUnits((prev) => {
@@ -249,6 +250,12 @@ function UserFormDrawer({ user, unitOpts, onClose }: { user: User | null; unitOp
   }
 
   function onSave() {
+    setFormError('')
+    if (!name.trim()) { setFormError('Name is required'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setFormError('Enter a valid email address'); return }
+    if (!user && password.length < 8) { setFormError('Password must contain at least 8 characters'); return }
+    if (password && password.length < 8) { setFormError('Password must contain at least 8 characters'); return }
+    if (role !== 'admin' && units.size === 0) { setFormError('Assign at least one unit to this user'); return }
     setSubmitting(true)
     try {
       const assignedUnitIds = [...units]
@@ -261,6 +268,7 @@ function UserFormDrawer({ user, unitOpts, onClose }: { user: User | null; unitOp
       }
       onClose()
     } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not save user')
       toastCommandError(e)
     } finally {
       setSubmitting(false)
@@ -284,6 +292,7 @@ function UserFormDrawer({ user, unitOpts, onClose }: { user: User | null; unitOp
       }
     >
       <div className="space-y-4">
+        {formError ? <div className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger">{formError}</div> : null}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
             <span className="text-[11.5px] font-medium text-muted-fg">Name</span>
@@ -605,8 +614,11 @@ function RoleFormDrawer({ role, roles, onClose }: { role: RoleDef | null; roles:
   const [description, setDescription] = useState(role?.description ?? '')
   const [cloneFromId, setCloneFromId] = useState<Id>('')
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
 
   function onSave() {
+    setFormError('')
+    if (!name.trim()) { setFormError('Role name is required'); return }
     setSubmitting(true)
     try {
       if (role) {
@@ -618,6 +630,7 @@ function RoleFormDrawer({ role, roles, onClose }: { role: RoleDef | null; roles:
       }
       onClose()
     } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not save role')
       toastCommandError(e)
     } finally {
       setSubmitting(false)
@@ -639,6 +652,7 @@ function RoleFormDrawer({ role, roles, onClose }: { role: RoleDef | null; roles:
       }
     >
       <div className="space-y-4">
+        {formError ? <div className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger">{formError}</div> : null}
         <label className="flex flex-col gap-1.5">
           <span className="text-[11.5px] font-medium text-muted-fg">Role name</span>
           <input className="input h-9" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Accountant" />

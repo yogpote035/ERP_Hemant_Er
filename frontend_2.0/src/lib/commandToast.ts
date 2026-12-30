@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { createElement } from 'react'
 import { CommandDeniedError, CommandValidationError } from '@/store/commands'
+import { apiEnabled } from '@/api/client'
 
 /** Map a thrown command error to a friendly toast (validation lists the reasons). */
 export function toastCommandError(e: unknown): void {
@@ -11,11 +12,16 @@ export function toastCommandError(e: unknown): void {
 
 /** Rich success toast that shows the command's cascade lines (the "many effects"). */
 export function toastCommandSuccess(title: string, cascade: string[]): void {
+  // In API mode the command is optimistic and write-through confirmation is
+  // asynchronous. Showing green success here would be false if the server
+  // rejects the request, so only local mode gets an immediate success toast.
+  if (apiEnabled()) return
   toast.success(title, cascade.length ? { description: cascade.join(' · ') } : undefined)
 }
 
 /** A success toast whose complete visible card acts as a navigation link. */
 export function toastCommandSuccessLink(title: string, cascade: string[], onClick: () => void): void {
+  if (apiEnabled()) return
   toast.custom((id) => createElement(
     'button',
     {

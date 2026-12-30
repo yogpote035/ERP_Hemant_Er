@@ -170,6 +170,7 @@ function RejectionForm({ existing, onClose }: { existing?: RejectionAdviceEntity
   const [frQty, setFrQty] = useState(existing ? String(existing.frQty) : '')
   const [weightBasis, setWeightBasis] = useState<RejectionWeightBasis>(existing?.weightBasis ?? 'finish')
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const source = inwards.find((i) => i.id === sourceInwardId)
   // On edit the source challan resolves the unit+part; fall back to the saved row.
@@ -190,7 +191,14 @@ function RejectionForm({ existing, onClose }: { existing?: RejectionAdviceEntity
   const weightKg = useMemo(() => ((intOf(mrQty) + intOf(frQty)) * perRingMg) / 1000 / 1000, [mrQty, frQty, perRingMg])
 
   function onSave() {
-    if (!unitId || !partId) return
+    setFormError('')
+    if (!sourceInwardId) return setFormError('Select a source challan')
+    if (!customerId) return setFormError('Select a customer')
+    if (!rejDcNo.trim()) return setFormError('Enter a rejection DC number')
+    if (!rejDate) return setFormError('Select a rejection date')
+    if (intOf(mrQty) < 0 || intOf(frQty) < 0) return setFormError('MR and FR quantities cannot be negative')
+    if (intOf(mrQty) + intOf(frQty) <= 0) return setFormError('Enter a rejected quantity in MR or FR')
+    if (!unitId || !partId) return setFormError('The selected challan has incomplete unit or part details')
     setSubmitting(true)
     try {
       const res = runSaveRejectionAdvice({
@@ -209,6 +217,7 @@ function RejectionForm({ existing, onClose }: { existing?: RejectionAdviceEntity
       toastCommandSuccess(existing ? 'Rejection advice updated' : 'Rejection advice saved', res.cascade)
       onClose()
     } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not save rejection advice')
       toastCommandError(e)
     } finally {
       setSubmitting(false)
@@ -229,6 +238,7 @@ function RejectionForm({ existing, onClose }: { existing?: RejectionAdviceEntity
       }
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {formError ? <div className="sm:col-span-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger">{formError}</div> : null}
         <Fld label="Source challan">
           <SearchableDropdown
             aria-label="Source challan"

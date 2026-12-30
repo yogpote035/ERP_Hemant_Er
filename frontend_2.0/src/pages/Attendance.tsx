@@ -346,6 +346,14 @@ function ProductionTab() {
   }
 
   function onSave() {
+    if (!date) { toastCommandError(new Error('Production date is required')); return }
+    if (!employeeId) { toastCommandError(new Error('Select an employee')); return }
+    if (!machineId) { toastCommandError(new Error('Select a machine')); return }
+    if (!partId) { toastCommandError(new Error('Select a part')); return }
+    if (!operationId) { toastCommandError(new Error('Select an operation')); return }
+    if (blockReason) { toastCommandError(new Error(blockReason)); return }
+    if (make < 0 || intOf(okQty) < 0 || intOf(scrap) < 0 || intOf(rework) < 0 || intOf(mf) < 0) { toastCommandError(new Error('Production quantities cannot be negative')); return }
+    if (intOf(okQty) + intOf(scrap) + intOf(rework) + intOf(mf) > make) { toastCommandError(new Error('OK + Scrap + Rework + MF cannot exceed Total Make')); return }
     setSubmitting(true)
     try {
       const res = runSaveProductionAttendance({

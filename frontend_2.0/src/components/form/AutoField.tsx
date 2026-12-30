@@ -49,7 +49,7 @@ function TextLike({ field }: { field: Extract<FieldSpec, { kind: 'text' | 'texta
     <Field
       label={field.label}
       htmlFor={field.name}
-      required={false}
+      required={field.required}
       error={msg}
       hint={field.hint}
       className={colSpan(field.colSpan)}
@@ -101,7 +101,7 @@ function NumberLike({ field }: { field: Extract<FieldSpec, { kind: 'number' | 'm
     <Field
       label={isMoney ? `${field.label} (₹)` : field.label}
       htmlFor={field.name}
-      required={false}
+      required={field.required}
       error={msg}
       hint={field.hint}
       className={colSpan(field.colSpan)}
@@ -136,7 +136,7 @@ function DateField({ field }: { field: Extract<FieldSpec, { kind: 'date' }> }) {
     <Field
       label={field.label}
       htmlFor={field.name}
-      required={false}
+      required={field.required}
       error={msg}
       hint={field.hint}
       className={colSpan(field.colSpan)}
@@ -165,7 +165,7 @@ function SelectField({ field, disabled = false }: { field: Extract<FieldSpec, { 
     <Field
       label={field.label}
       htmlFor={field.name}
-      required={false}
+      required={field.required}
       error={msg}
       hint={field.hint}
       className={colSpan(field.colSpan)}

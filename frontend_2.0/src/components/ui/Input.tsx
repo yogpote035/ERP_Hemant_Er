@@ -66,7 +66,7 @@ export function Field({ label, htmlFor, error, hint, required, className, childr
       {label ? (
         <label htmlFor={id} className="block text-sm font-medium">
           {label}
-          {required ? <span className="text-danger"> *</span> : null}
+          {required ? <span className="text-danger" title={`${String(label ?? 'This field')} is mandatory`} aria-label="Mandatory field"> *</span> : null}
         </label>
       ) : null}
       {control}

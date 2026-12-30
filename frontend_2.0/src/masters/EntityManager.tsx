@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { currentUser, useStore } from '@/store'
 import { allowedUnitIds } from '@/store/scope'
 import { toastCommandError } from '@/lib/commandToast'
+import { apiEnabled } from '@/api/client'
 import { useCan } from '@/hooks/useCan'
 import { AutoField } from '@/components/form/AutoField'
 import { Button, Card, ConfirmDialog, Drawer, EmptyState, TablePager } from '@/components/ui'
@@ -79,7 +80,9 @@ export function EntityManager({ spec, actions }: { spec: MasterView; actions?: R
     if (!deleting) return
     try {
       const res = spec.purge(deleting)
-      toast.success(res.cascade[0] ?? 'Done')
+      // API write-through is asynchronous: the local command may be rolled
+      // back by the backend, so do not show a success toast before confirmation.
+      if (!apiEnabled()) toast.success(res.cascade[0] ?? 'Done')
     } catch (e) {
       toastCommandError(e)
     } finally {
@@ -90,7 +93,7 @@ export function EntityManager({ spec, actions }: { spec: MasterView; actions?: R
   function reactivate(row: BaseEntity) {
     try {
       spec.setActive(row, true)
-      toast.success(`${spec.label} reactivated`)
+      if (!apiEnabled()) toast.success(`${spec.label} reactivated`)
     } catch (e) {
       toastCommandError(e)
     }
@@ -100,7 +103,7 @@ export function EntityManager({ spec, actions }: { spec: MasterView; actions?: R
     if (!deactivating) return
     try {
       const res = spec.setActive(deactivating, false)
-      toast.success(res.cascade[0] ?? 'Deactivated')
+      if (!apiEnabled()) toast.success(res.cascade[0] ?? 'Deactivated')
     } catch (e) {
       toastCommandError(e)
     } finally {
@@ -455,12 +458,10 @@ function MasterFormModal({
     const base = zodResolver(spec.schema) as Resolver<FieldValues>
     return async (values, context, options) => {
       const result = await base(values, context, options)
-      const errors = { ...result.errors }
-      for (const key of Object.keys(errors)) {
-        const value = values[key]
-        if (value == null || (typeof value === 'string' && value.trim() === '')) delete errors[key]
-      }
-      return Object.keys(errors).length ? { values: {}, errors } : { values, errors: {} }
+      // Never discard errors for blank values. Empty master rows break stock,
+      // GST, invoice numbering, and payroll calculations, so every schema
+      // validation error must remain visible and block submission.
+      return Object.keys(result.errors).length ? { values: {}, errors: result.errors } : { values, errors: {} }
     }
   }, [spec.schema])
   const emptyValues = existing ? spec.toForm(existing) : spec.emptyForm()
@@ -475,7 +476,7 @@ function MasterFormModal({
   function onValid(values: FieldValues) {
     try {
       const res = spec.save(values, existing)
-      toast.success(res.cascade[0] ?? 'Saved')
+      if (!apiEnabled()) toast.success(res.cascade[0] ?? 'Saved')
       onClose()
     } catch (e) {
       toastCommandError(e)

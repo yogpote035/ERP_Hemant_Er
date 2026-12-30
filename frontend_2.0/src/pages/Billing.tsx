@@ -567,6 +567,11 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
   )
 
   function onFinalize() {
+    if (!customerId) { toastCommandError(new Error('Select the customer before issuing the invoice')); return }
+    if (!invoiceDate) { toastCommandError(new Error('Invoice date is required')); return }
+    if (issuerKind === 'supplier' && !issuerVendorId) { toastCommandError(new Error('Select the RM supplier issuer')); return }
+    if (lines.length === 0) { toastCommandError(new Error('Add at least one billed line')); return }
+    if (preview.lines.some((line) => line.qty <= 0 || line.ratePaise <= 0)) { toastCommandError(new Error('Every invoice line must have a positive quantity and rate')); return }
     setSubmitting(true)
     try {
       saveCustomerInvoiceDetails()
@@ -590,6 +595,8 @@ function InvoiceBuilder({ invoice, onClose, onDone }: { invoice: Invoice; onClos
 
   // Persist the header edits but keep the bill as a draft (no number minted, no snapshot).
   function onSaveDraft() {
+    if (!invoiceDate) { toastCommandError(new Error('Invoice date is required')); return }
+    if (issuerKind === 'supplier' && !issuerVendorId) { toastCommandError(new Error('Select the RM supplier issuer')); return }
     setSubmitting(true)
     try {
       saveCustomerInvoiceDetails()

@@ -218,6 +218,14 @@ function skip(what: string): Promise<never> {
   return Promise.reject(new Error(`${what} cannot be persisted by the API`))
 }
 
+function backendSaveError(error: unknown): string {
+  if (error instanceof ApiError) {
+    const detail = Array.isArray(error.detail) ? error.detail.filter((x): x is string => typeof x === 'string').join('; ') : ''
+    return detail || error.message || 'Backend save failed'
+  }
+  return error instanceof Error ? error.message : 'Backend save failed'
+}
+
 async function sync(
   name: CommandName,
   input: unknown,
@@ -237,7 +245,7 @@ async function sync(
     }
     try {
       await pushFullState()
-    } catch {
+    } catch (error) {
       if (getToken()) rollback()
       toast.error('Backend save failed — the change was reverted.')
     }
@@ -249,7 +257,7 @@ async function sync(
   if (handler) {
     try {
       await handler(input, result, module)
-    } catch {
+    } catch (error) {
       if (!getToken()) {
         toast.error('Your session expired. Sign in again; the change was not saved.')
         return
@@ -260,7 +268,7 @@ async function sync(
       } catch {
         rollback()
       }
-      toast.error('Backend save failed — the change was reverted.')
+      toast.error(`${backendSaveError(error)} — the change was reverted.`)
       return
     }
     // Reload only after the server confirms the write. A refresh failure must not

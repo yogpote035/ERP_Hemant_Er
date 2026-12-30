@@ -33,7 +33,7 @@ const schema = z
     otherQty: z.number().int().min(0).optional(),
     billNo: z.string().optional(),
     billDate: z.string().optional(),
-    dispatchDate: z.string().optional(),
+    dispatchDate: z.string().min(1, 'Dispatch date is required'),
     custInvoiceNo: z.string().optional(),
     custInvoiceDate: z.string().optional(),
     rate: z.number().nonnegative().optional(),
@@ -46,7 +46,9 @@ const schema = z
     if (v.kind === 'billed') {
       if (!v.billNo?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required for a billed dispatch', path: ['billNo'] })
       if (!(v.rate && v.rate > 0)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required for a billed dispatch', path: ['rate'] })
+      if (!v.billDate?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Bill date is required for a billed dispatch', path: ['billDate'] })
     }
+    if (v.billDate && v.dispatchDate && v.billDate < v.dispatchDate) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Bill date cannot be before dispatch date', path: ['billDate'] })
   })
 type DispatchFormValues = z.infer<typeof schema>
 
@@ -260,10 +262,10 @@ export function DispatchForm({
             <Field label="Rate per piece (₹)" htmlFor="rate" required error={err('rate')} hint="Defaults to the latest production rate">
               <Input id="rate" type="number" step="0.01" min={0} aria-invalid={err('rate') ? true : undefined} aria-describedby={descId('rate')} {...register('rate', { setValueAs: num })} />
             </Field>
-            <Field label="Bill date" htmlFor="billDate">
+            <Field label="Bill date" htmlFor="billDate" required error={err('billDate')}>
               <Input id="billDate" type="date" {...register('billDate')} />
             </Field>
-            <Field label="Dispatch date" htmlFor="dispatchDate">
+            <Field label="Dispatch date" htmlFor="dispatchDate" required error={err('dispatchDate')}>
               <Input id="dispatchDate" type="date" {...register('dispatchDate')} />
             </Field>
           </div>

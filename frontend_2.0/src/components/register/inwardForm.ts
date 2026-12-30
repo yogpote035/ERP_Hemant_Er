@@ -9,11 +9,11 @@ import type { InwardInput } from '@/store/registerCommands'
 export const inwardSchema = z.object({
   unitId: z.string().min(1, 'Required'),
   partId: z.string().min(1, 'Required'),
-  challanNo: z.string().optional().default(''),
-  challanDate: z.string().optional().default(''),
+  challanNo: z.string().trim().min(1, 'Inward challan number is required'),
+  challanDate: z.string().trim().min(1, 'Inward challan date is required'),
   poNo: z.string().optional(),
   dieNo: z.string().optional(),
-  batchHeatNo: z.string().optional().default(''),
+  batchHeatNo: z.string().trim().min(1, 'Batch / heat number is required'),
   binGrcType: z.enum(['BIN', 'JRC']).optional().or(z.literal('')),
   binGrcNo: z.string().optional(),
   vendorId: z.string().optional(),
@@ -23,7 +23,7 @@ export const inwardSchema = z.object({
   rmWtG: z.number({ invalid_type_error: 'Number' }).nonnegative().optional(),
   finishWtG: z.number({ invalid_type_error: 'Number' }).nonnegative().optional(),
   receivedQty: z.number({ invalid_type_error: 'Number' }).int().positive(),
-  customerId: z.string().optional(),
+  customerId: z.string().trim().min(1, 'Customer / owner is required'),
   remarks: z.string().optional(),
 })
 export type InwardFormValues = z.infer<typeof inwardSchema>
@@ -32,14 +32,14 @@ export type InwardFormValues = z.infer<typeof inwardSchema>
 // Challan No · Challan Date · Part No · PO No · Die No · Batch/Heat No · Bin No ·
 // RM Supplier · RM Rate/pc · RM Wt/pc · Finish Wt/pc · Received QTY (+ Unit, Customer).
 export const inwardFields: FieldSpec[] = [
-  { kind: 'select', name: 'unitId', label: 'Assigned Unit', options: unitOptions },
-  { kind: 'select', name: 'customerId', label: 'Customer / owner', options: customerOptions },
-  { kind: 'text', name: 'challanNo', label: 'Challan no.' },
-  { kind: 'date', name: 'challanDate', label: 'Challan date' },
-  { kind: 'select', name: 'partId', label: 'Catalogue part', options: partOptions, hint: 'Prefills assigned unit, PO, RM rate and weights when present; missing values remain editable.' },
+  { kind: 'select', name: 'unitId', label: 'Assigned Unit', options: unitOptions, required: true },
+  { kind: 'select', name: 'customerId', label: 'Customer / owner', options: customerOptions, required: true },
+  { kind: 'text', name: 'challanNo', label: 'Challan no.', required: true },
+  { kind: 'date', name: 'challanDate', label: 'Challan date', required: true },
+  { kind: 'select', name: 'partId', label: 'Catalogue part', options: partOptions, required: true, hint: 'Prefills assigned unit, PO, RM rate and weights when present; missing values remain editable.' },
   { kind: 'text', name: 'poNo', label: 'PO no.' },
   { kind: 'text', name: 'dieNo', label: 'Die no.' },
-  { kind: 'text', name: 'batchHeatNo', label: 'Batch / heat no.' },
+  { kind: 'text', name: 'batchHeatNo', label: 'Batch / heat no.', required: true },
   { kind: 'select', name: 'binGrcType', label: 'BIN / JRC type', options: () => [
     { value: 'BIN', label: 'BIN number' },
     { value: 'JRC', label: 'JRC number' },
@@ -50,7 +50,7 @@ export const inwardFields: FieldSpec[] = [
   { kind: 'number', name: 'rmRate', label: 'RM Rate / pc (₹)', step: 0.01, min: 0 },
   { kind: 'number', name: 'rmWtG', label: 'RM Wt / pc (g)', step: 0.001, min: 0 },
   { kind: 'number', name: 'finishWtG', label: 'Finish Wt / pc (g)', step: 0.001, min: 0 },
-  { kind: 'number', name: 'receivedQty', label: 'Received qty', min: 1 },
+  { kind: 'number', name: 'receivedQty', label: 'Received qty', required: true, min: 1 },
   { kind: 'textarea', name: 'remarks', label: 'Remarks', colSpan: 2 },
 ]
 

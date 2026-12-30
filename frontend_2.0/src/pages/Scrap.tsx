@@ -138,6 +138,16 @@ export default function Scrap() {
   }
 
   function onSave() {
+    if (!unitId) { toast.error('Select a unit'); return }
+    if (!customerId) { toast.error('Select a customer'); return }
+    if (!invoiceNo.trim()) { toast.error('Enter the scrap invoice number'); return }
+    if (!invoiceDate) { toast.error('Select the invoice date'); return }
+    if (!periodFrom || !periodTo) { toast.error('Select the scrap period'); return }
+    if (periodTo < periodFrom) { toast.error('Period to cannot be before Period from'); return }
+    if (!(numOf(kg) > 0)) { toast.error('Weight must be greater than zero'); return }
+    if (!(numOf(rate) > 0)) { toast.error('Rate per kg must be greater than zero'); return }
+    if (numOf(gst) < 0 || numOf(gst) > 100) { toast.error('GST percentage must be between 0 and 100'); return }
+    if (numOf(tcs) < 0 || numOf(tcs) > 100) { toast.error('TCS percentage must be between 0 and 100'); return }
     setSubmitting(true)
     try {
       const res = runSaveScrapBill({

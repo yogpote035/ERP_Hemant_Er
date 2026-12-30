@@ -307,6 +307,7 @@ function ExpenseForm({
   const [paymentDate, setPaymentDate] = useState(todayISO())
   const [paymentAmount, setPaymentAmount] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
   const supplier = useStore((s) => vendorId ? s.masters.vendors.byId[vendorId] : undefined)
 
   // Live math: Sub Total = Qty × Rate; each GST/TCS % applies to the sub total;
@@ -326,6 +327,15 @@ function ExpenseForm({
   const balancePaise = Math.max(0, totalPaise - paymentPaise) as Paise
 
   function onSave() {
+    setFormError('')
+    if (!unitId) { setFormError('Select a unit'); return }
+    if (!vendorId) { setFormError('Select a supplier'); return }
+    if (!supplierInvoiceNo.trim()) { setFormError('Supplier invoice number is required'); return }
+    if (!date) { setFormError('Invoice date is required'); return }
+    if (!description.trim()) { setFormError('Enter an expense description'); return }
+    if (!(qtyNum > 0)) { setFormError('Quantity must be greater than zero'); return }
+    if (!(ratePaise > 0)) { setFormError('Rate must be greater than zero'); return }
+    if (paymentPaise > totalPaise) { setFormError('Payment cannot exceed the expense total'); return }
     setSubmitting(true)
     try {
       const res = runSaveExpense({
@@ -351,6 +361,7 @@ function ExpenseForm({
       toastCommandSuccess(existing ? 'Expense updated' : 'Expense saved', res.cascade)
       onClose()
     } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not save expense')
       toastCommandError(e)
     } finally {
       setSubmitting(false)
@@ -371,6 +382,7 @@ function ExpenseForm({
       }
     >
       <div className="space-y-3">
+        {formError ? <div className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger">{formError}</div> : null}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {existing || unitMessage || !defaultUnitId ? (
             <Fld label="Unit" hint={!existing ? unitMessage : undefined}>
